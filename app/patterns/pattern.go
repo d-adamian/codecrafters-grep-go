@@ -3,7 +3,8 @@ package patterns
 type ElementType int
 
 const (
-	SingleChar ElementType = iota
+	LiteralChar ElementType = iota
+	DigitSymbol
 )
 
 type Pattern struct {

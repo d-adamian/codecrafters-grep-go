@@ -8,12 +8,19 @@ import (
 )
 
 func ParseRegex(regex string) (*patterns.Pattern, error) {
-	if (utf8.RuneCountInString(regex) > 1) {
+	if regex == "\\d" {
+		pattern := patterns.Pattern{
+			Type: patterns.DigitSymbol,
+			Value: regex,
+		}
+		return &pattern, nil
+	}
+	if utf8.RuneCountInString(regex) > 1 {
 		return nil, fmt.Errorf("unsupported pattern: %q", regex)
 	}
 	r, _ := utf8.DecodeRuneInString(regex)
 	pattern := patterns.Pattern{
-		Type: patterns.SingleChar,
+		Type: patterns.LiteralChar,
 		Value: string([]rune{r}),
 	}
 	return &pattern, nil

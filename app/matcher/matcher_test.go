@@ -7,6 +7,20 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+type testCase struct {
+	regex string
+	line string
+	isMatched bool
+}
+
+func checkCases(t *testing.T, tests []testCase) {
+	for _, tt := range tests {
+		isMatched, err := matcher.MatchLine([]byte(tt.line), tt.regex)
+		assert.NoError(t, err)
+		assert.Equal(t, tt.isMatched, isMatched)
+	}
+}
+
 func TestUnsupportedPattern(t *testing.T) {
 	_, err := matcher.MatchLine([]byte(""), "*+?*")
 	assert.Error(t, err)
@@ -14,18 +28,17 @@ func TestUnsupportedPattern(t *testing.T) {
 
 
 func TestMatchSingleChar(t *testing.T) {
-	tests := []struct{
-		regex string
-		line string
-		isMatched bool
-	} {
+	tests := []testCase {
 		{"a", "abc", true},
 		{"a", "bcd", false},
 	}
+	checkCases(t, tests)
+}
 
-	for _, tt := range tests {
-		isMatched, err := matcher.MatchLine([]byte(tt.line), tt.regex)
-		assert.NoError(t, err)
-		assert.Equal(t, tt.isMatched, isMatched)
+func TestMatchDigit(t *testing.T) {
+	tests := []testCase{
+		{"\\d", "abcd", false},
+		{"\\d", "ab123cd", true},
 	}
+	checkCases(t, tests)
 }
