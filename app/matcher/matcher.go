@@ -2,18 +2,21 @@ package matcher
 
 import (
 	"bytes"
-	"fmt"
-	"unicode/utf8"
+
+	"github.com/codecrafters-io/grep-starter-go/app/parser"
+	"github.com/codecrafters-io/grep-starter-go/app/patterns"
 )
 
-func MatchLine(line []byte, pattern string) (bool, error) {
-	if utf8.RuneCountInString(pattern) != 1 {
-		return false, fmt.Errorf("unsupported pattern: %q", pattern)
+func MatchLine(line []byte, regex string) (bool, error) {
+	pattern, err := parser.ParseRegex(regex)
+	if err != nil {
+		return false, err
 	}
 
-	var ok bool
+	return MatchPattern(line, pattern)
+}
 
-	ok = bytes.ContainsAny(line, pattern)
-
+func MatchPattern(line []byte, p *patterns.Pattern) (bool, error){
+	ok := bytes.ContainsAny(line, p.Value)
 	return ok, nil
 }

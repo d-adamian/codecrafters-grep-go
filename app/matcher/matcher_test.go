@@ -8,13 +8,14 @@ import (
 )
 
 func TestUnsupportedPattern(t *testing.T) {
-	_, err := matcher.MatchLine([]byte(""), "???????")
+	_, err := matcher.MatchLine([]byte(""), "*+?*")
 	assert.Error(t, err)
 }
 
+
 func TestMatchSingleChar(t *testing.T) {
 	tests := []struct{
-		pattern string
+		regex string
 		line string
 		isMatched bool
 	} {
@@ -23,7 +24,7 @@ func TestMatchSingleChar(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		isMatched, err := matcher.MatchLine([]byte(tt.line), tt.pattern)
+		isMatched, err := matcher.MatchLine([]byte(tt.line), tt.regex)
 		assert.NoError(t, err)
 		assert.Equal(t, tt.isMatched, isMatched)
 	}
