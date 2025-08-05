@@ -28,7 +28,8 @@ func main() {
 		os.Exit(2)
 	}
 
-	pattern, err := parser.ParseRegex(regex)
+	p := parser.NewParser(regex)
+	pattern, err := p.Parse()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(2)

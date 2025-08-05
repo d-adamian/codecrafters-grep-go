@@ -2,33 +2,58 @@ package parser
 
 import (
 	"fmt"
-	"unicode/utf8"
 
 	"github.com/codecrafters-io/grep-starter-go/app/patterns"
 )
 
-func ParseRegex(regex string) (*patterns.Pattern, error) {
-	if regex == "\\d" {
-		pattern := patterns.Pattern{
-			Type: patterns.DigitSymbol,
-			Value: regex,
-		}
-		return &pattern, nil
+type Parser struct {
+	Runes []rune
+	Pos int
+}
+
+func NewParser(regex string) Parser {
+	runes := []rune(regex)
+	return Parser{Runes: runes, Pos: 0}
+}
+
+func (p *Parser) Parse() (*patterns.Pattern, error) {
+	if p.Runes[p.Pos] == '\\' {
+		p.Pos += 1
+		return p.matchEcapeSeq()
 	}
-	if regex == "\\w" {
-		pattern := patterns.Pattern{
-			Type: patterns.AlphaNumericChar, 
-			Value: regex,
-		}
-		return &pattern, nil
+
+	if len(p.Runes) > 1 {
+		return nil, p.unsupportedError()
 	}
-	if utf8.RuneCountInString(regex) > 1 {
-		return nil, fmt.Errorf("unsupported pattern: %q", regex)
-	}
-	r, _ := utf8.DecodeRuneInString(regex)
 	pattern := patterns.Pattern{
 		Type: patterns.LiteralChar,
-		Value: string([]rune{r}),
+		Value: string([]rune{p.Runes[p.Pos]}),
 	}
 	return &pattern, nil
+}
+
+func (p *Parser) matchEcapeSeq() (*patterns.Pattern, error) {
+	if p.Pos >= len(p.Runes) {
+		return nil, p.unsupportedError()
+	}
+
+	var patternType patterns.ElementType
+
+	switch p.Runes[p.Pos] {
+	case 'd':
+		patternType = patterns.DigitSymbol
+	case 'w':
+		patternType = patterns.AlphaNumericChar
+	default:
+		return nil, p.unsupportedError()
+	}
+
+	return &patterns.Pattern{
+		Type: patternType,
+		Value: string(p.Runes[p.Pos - 1: p.Pos + 1]),
+	}, nil
+}
+
+func (p *Parser) unsupportedError() error {
+	return fmt.Errorf("Unsupported pattern: %q", string(p.Runes))
 }

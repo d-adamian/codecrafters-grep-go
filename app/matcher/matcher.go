@@ -11,7 +11,8 @@ import (
 // TODO: introduce type holding line context
 
 func MatchLine(line []byte, regex string) (bool, error) {
-	pattern, err := parser.ParseRegex(regex)
+	p := parser.NewParser(regex)
+	pattern, err := p.Parse()
 	if err != nil {
 		return false, err
 	}

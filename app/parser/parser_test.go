@@ -10,7 +10,8 @@ import (
 )
 
 func TestUnsupportedPattern(t *testing.T) {
-	_, err := parser.ParseRegex("????????")
+	p := parser.NewParser("????????")
+	_, err := p.Parse()
 	require.Error(t, err)
 }
 
@@ -26,9 +27,10 @@ func TestSingleElement(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		pattern, err := parser.ParseRegex(tt.regex)
+		p := parser.NewParser(tt.regex)
+		pattern, err := p.Parse()
 		require.NoError(t, err)
-		assert.Equal(t, pattern.Type, tt.elementType)
-		assert.Equal(t, pattern.Value, tt.value)
+		assert.Equal(t, tt.elementType, pattern.Type)
+		assert.Equal(t, tt.value, pattern.Value)
 	}
 }
