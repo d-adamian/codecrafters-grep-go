@@ -14,16 +14,21 @@ func TestUnsupportedPattern(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestSingleChar(t *testing.T) {
-	pattern, err := parser.ParseRegex("a")
-	require.NoError(t, err)
-	assert.Equal(t, pattern.Type, patterns.LiteralChar)
-	assert.Equal(t, pattern.Value, "a")
-}
+func TestSingleElement(t *testing.T) {
+	tests := []struct{
+		regex string
+		elementType patterns.ElementType
+		value string
+	} {
+		{"a", patterns.LiteralChar, "a"},
+		{"\\d", patterns.DigitSymbol, "\\d"},
+		{"\\w", patterns.AlphaNumericChar, "\\w"},
+	}
 
-func TestDigit(t *testing.T) {
-	pattern, err := parser.ParseRegex("\\d")
-	require.NoError(t, err)
-	assert.Equal(t, pattern.Type, patterns.DigitSymbol)
-	assert.Equal(t, pattern.Value, "\\d")
+	for _, tt := range tests {
+		pattern, err := parser.ParseRegex(tt.regex)
+		require.NoError(t, err)
+		assert.Equal(t, pattern.Type, tt.elementType)
+		assert.Equal(t, pattern.Value, tt.value)
+	}
 }

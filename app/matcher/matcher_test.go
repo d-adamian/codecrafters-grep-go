@@ -42,3 +42,11 @@ func TestMatchDigit(t *testing.T) {
 	}
 	checkCases(t, tests)
 }
+
+func TestMatchAlphaNumericChar(t *testing.T) {
+	tests := []testCase{
+		{"\\w", "??!!^", false},
+		{"\\w", "??abc_^", true},
+	}
+	checkCases(t, tests)
+}

@@ -15,6 +15,13 @@ func ParseRegex(regex string) (*patterns.Pattern, error) {
 		}
 		return &pattern, nil
 	}
+	if regex == "\\w" {
+		pattern := patterns.Pattern{
+			Type: patterns.AlphaNumericChar, 
+			Value: regex,
+		}
+		return &pattern, nil
+	}
 	if utf8.RuneCountInString(regex) > 1 {
 		return nil, fmt.Errorf("unsupported pattern: %q", regex)
 	}
