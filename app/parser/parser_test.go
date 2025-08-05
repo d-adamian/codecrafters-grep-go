@@ -34,3 +34,13 @@ func TestSingleElement(t *testing.T) {
 		assert.Equal(t, tt.value, pattern.Value)
 	}
 }
+
+func TestCharacterGroup(t *testing.T) {
+	p := parser.NewParser("[abc]")
+	pattern, err := p.Parse()
+	require.NoError(t, err)
+	assert.Equal(t, patterns.CharacterGroup, pattern.Type)
+	charMatcher, ok := pattern.CharMatcher.(*patterns.CharacterGroupMatcher)
+	assert.Equal(t, true, ok)
+	assert.Equal(t, charMatcher.Runes, []rune("abc"))
+}
