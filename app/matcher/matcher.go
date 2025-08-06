@@ -1,7 +1,6 @@
 package matcher
 
 import (
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/codecrafters-io/grep-starter-go/app/parser"
@@ -21,47 +20,18 @@ func MatchLine(line []byte, regex string) (bool, error) {
 }
 
 func MatchPattern(line []byte, p *patterns.Pattern) (bool, error) {
-	var ok bool
-	switch p.Type {
-	case patterns.DigitSymbol:
-		ok = matchDigit(line)
-	case patterns.LiteralChar:
-		r, _ := utf8.DecodeRuneInString(p.Value)
-		ok = matchLiteralChar(line, r)
-	case patterns.AlphaNumericChar:
-		ok = matchAlphaNumericChar(line)
-	case patterns.CharacterGroup:
-		ok = matchCharacterGroup(line, p.CharMatcher)
-	}
+	ok := matchUsingMatcher(line, p.CharMatcher)
 	return ok, nil
 }
 
-func matchCharacterGroup(line []byte, matcher patterns.CharacterMatcher) bool {
-	return matchByPredicate(line, matcher.IsMatching)
-}
-
-func matchByPredicate(line []byte, predicate func(rune) bool) bool {
+func matchUsingMatcher(line []byte, matcher patterns.CharacterMatcher) bool {
 	currentSlice := line
 	for len(currentSlice) > 0 {
 		r, size := utf8.DecodeRune(currentSlice)
-		if predicate(r) {
+		if matcher.IsMatching(r) {
 			return true
 		}
 		currentSlice = currentSlice[size:]
 	}
 	return false
-}
-
-func matchDigit(line []byte) bool {
-	return matchByPredicate(line, unicode.IsDigit)
-}
-
-func matchLiteralChar(line []byte, lookupRune rune) bool {
-	return matchByPredicate(line, func(r rune) bool { return r == lookupRune })
-}
-
-func matchAlphaNumericChar(line []byte) bool {
-	return matchByPredicate(line, func(r rune) bool {
-		return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
-	})
 }

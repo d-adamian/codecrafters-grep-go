@@ -30,9 +30,10 @@ func (p *Parser) Parse() (*patterns.Pattern, error) {
 	if len(p.Runes) > 1 {
 		return nil, p.unsupportedError()
 	}
+	r := p.Runes[p.Pos]
 	pattern := patterns.Pattern{
-		Type:  patterns.LiteralChar,
-		Value: string([]rune{p.Runes[p.Pos]}),
+		Type:        patterns.LiteralChar,
+		CharMatcher: patterns.SingleCharMatcher{R: r},
 	}
 	return &pattern, nil
 }
@@ -42,20 +43,23 @@ func (p *Parser) matchEcapeSeq() (*patterns.Pattern, error) {
 		return nil, p.unsupportedError()
 	}
 
+	var charMatcher patterns.CharacterMatcher
 	var patternType patterns.ElementType
 
 	switch p.Runes[p.Pos] {
 	case 'd':
 		patternType = patterns.DigitSymbol
+		charMatcher = patterns.DigitsMatcher{}
 	case 'w':
 		patternType = patterns.AlphaNumericChar
+		charMatcher = patterns.AlphaNumericMatcher{}
 	default:
 		return nil, p.unsupportedError()
 	}
 
 	return &patterns.Pattern{
-		Type:  patternType,
-		Value: string(p.Runes[p.Pos-1 : p.Pos+1]),
+		Type:        patternType,
+		CharMatcher: charMatcher,
 	}, nil
 }
 
@@ -70,7 +74,6 @@ func (p *Parser) matchCharacterGroup() (*patterns.Pattern, error) {
 	if p.Runes[p.Pos] == ']' {
 		return &patterns.Pattern{
 			Type:        patterns.CharacterGroup,
-			Value:       "",
 			CharMatcher: patterns.NewCharacterGroupMatcher(runes),
 		}, nil
 	}

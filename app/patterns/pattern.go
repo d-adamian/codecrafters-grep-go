@@ -1,5 +1,7 @@
 package patterns
 
+import "unicode"
+
 type ElementType int
 
 const (
@@ -15,7 +17,6 @@ type CharacterMatcher interface {
 
 type Pattern struct {
 	Type        ElementType
-	Value       string
 	CharMatcher CharacterMatcher
 }
 
@@ -23,8 +24,20 @@ type SingleCharMatcher struct {
 	R rune
 }
 
-func (scm *SingleCharMatcher) IsMatching(r rune) bool {
+func (scm SingleCharMatcher) IsMatching(r rune) bool {
 	return scm.R == r
+}
+
+type DigitsMatcher struct{}
+
+func (dm DigitsMatcher) IsMatching(r rune) bool {
+	return unicode.IsDigit(r)
+}
+
+type AlphaNumericMatcher struct{}
+
+func (anm AlphaNumericMatcher) IsMatching(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
 }
 
 type CharacterGroupMatcher struct {

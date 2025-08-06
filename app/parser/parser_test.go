@@ -19,11 +19,11 @@ func TestSingleElement(t *testing.T) {
 	tests := []struct {
 		regex       string
 		elementType patterns.ElementType
-		value       string
+		matcher     patterns.CharacterMatcher
 	}{
-		{"a", patterns.LiteralChar, "a"},
-		{"\\d", patterns.DigitSymbol, "\\d"},
-		{"\\w", patterns.AlphaNumericChar, "\\w"},
+		{"a", patterns.LiteralChar, patterns.SingleCharMatcher{R: 'a'}},
+		{"\\d", patterns.DigitSymbol, patterns.DigitsMatcher{}},
+		{"\\w", patterns.AlphaNumericChar, patterns.AlphaNumericMatcher{}},
 	}
 
 	for _, tt := range tests {
@@ -31,7 +31,7 @@ func TestSingleElement(t *testing.T) {
 		pattern, err := p.Parse()
 		require.NoError(t, err)
 		assert.Equal(t, tt.elementType, pattern.Type)
-		assert.Equal(t, tt.value, pattern.Value)
+		assert.Equal(t, tt.matcher, pattern.CharMatcher)
 	}
 }
 
