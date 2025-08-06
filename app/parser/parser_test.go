@@ -16,11 +16,11 @@ func TestUnsupportedPattern(t *testing.T) {
 }
 
 func TestSingleElement(t *testing.T) {
-	tests := []struct{
-		regex string
+	tests := []struct {
+		regex       string
 		elementType patterns.ElementType
-		value string
-	} {
+		value       string
+	}{
 		{"a", patterns.LiteralChar, "a"},
 		{"\\d", patterns.DigitSymbol, "\\d"},
 		{"\\w", patterns.AlphaNumericChar, "\\w"},
@@ -40,7 +40,10 @@ func TestCharacterGroup(t *testing.T) {
 	pattern, err := p.Parse()
 	require.NoError(t, err)
 	assert.Equal(t, patterns.CharacterGroup, pattern.Type)
-	charMatcher, ok := pattern.CharMatcher.(*patterns.CharacterGroupMatcher)
+	charMatcher, ok := pattern.CharMatcher.(patterns.CharacterGroupMatcher)
 	assert.Equal(t, true, ok)
-	assert.Equal(t, charMatcher.Runes, []rune("abc"))
+	for _, r := range "abc" {
+		assert.Contains(t, charMatcher.RuneSet, r)
+	}
+	assert.Equal(t, len(charMatcher.RuneSet), 3)
 }

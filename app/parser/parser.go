@@ -8,7 +8,7 @@ import (
 
 type Parser struct {
 	Runes []rune
-	Pos int
+	Pos   int
 }
 
 func NewParser(regex string) Parser {
@@ -31,7 +31,7 @@ func (p *Parser) Parse() (*patterns.Pattern, error) {
 		return nil, p.unsupportedError()
 	}
 	pattern := patterns.Pattern{
-		Type: patterns.LiteralChar,
+		Type:  patterns.LiteralChar,
 		Value: string([]rune{p.Runes[p.Pos]}),
 	}
 	return &pattern, nil
@@ -54,8 +54,8 @@ func (p *Parser) matchEcapeSeq() (*patterns.Pattern, error) {
 	}
 
 	return &patterns.Pattern{
-		Type: patternType,
-		Value: string(p.Runes[p.Pos - 1: p.Pos + 1]),
+		Type:  patternType,
+		Value: string(p.Runes[p.Pos-1 : p.Pos+1]),
 	}, nil
 }
 
@@ -69,9 +69,9 @@ func (p *Parser) matchCharacterGroup() (*patterns.Pattern, error) {
 
 	if p.Runes[p.Pos] == ']' {
 		return &patterns.Pattern{
-			Type: patterns.CharacterGroup,
-			Value: "",
-			CharMatcher: &patterns.CharacterGroupMatcher{Runes: runes},
+			Type:        patterns.CharacterGroup,
+			Value:       "",
+			CharMatcher: patterns.NewCharacterGroupMatcher(runes),
 		}, nil
 	}
 	return nil, p.unsupportedError()
