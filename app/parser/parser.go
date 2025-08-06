@@ -65,6 +65,12 @@ func (p *Parser) matchEcapeSeq() (*patterns.Pattern, error) {
 
 func (p *Parser) matchCharacterGroup() (*patterns.Pattern, error) {
 	runes := make([]rune, 0)
+	negative := false
+
+	if p.Runes[p.Pos] == '^' {
+		negative = true
+		p.Pos += 1
+	}
 
 	for p.Runes[p.Pos] != ']' {
 		runes = append(runes, p.Runes[p.Pos])
@@ -74,7 +80,7 @@ func (p *Parser) matchCharacterGroup() (*patterns.Pattern, error) {
 	if p.Runes[p.Pos] == ']' {
 		return &patterns.Pattern{
 			Type:        patterns.CharacterGroup,
-			CharMatcher: patterns.NewCharacterGroupMatcher(runes),
+			CharMatcher: patterns.NewCharacterGroupMatcher(runes, negative),
 		}, nil
 	}
 	return nil, p.unsupportedError()

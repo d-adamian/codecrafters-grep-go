@@ -27,23 +27,39 @@ func TestSingleElement(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		p := parser.NewParser(tt.regex)
-		pattern, err := p.Parse()
-		require.NoError(t, err)
-		assert.Equal(t, tt.elementType, pattern.Type)
-		assert.Equal(t, tt.matcher, pattern.CharMatcher)
+		t.Run(tt.regex, func(t *testing.T) {
+			p := parser.NewParser(tt.regex)
+			pattern, err := p.Parse()
+			require.NoError(t, err)
+			assert.Equal(t, tt.elementType, pattern.Type)
+			assert.Equal(t, tt.matcher, pattern.CharMatcher)
+		})
 	}
 }
 
 func TestCharacterGroup(t *testing.T) {
-	p := parser.NewParser("[abc]")
-	pattern, err := p.Parse()
-	require.NoError(t, err)
-	assert.Equal(t, patterns.CharacterGroup, pattern.Type)
-	charMatcher, ok := pattern.CharMatcher.(patterns.CharacterGroupMatcher)
-	assert.Equal(t, true, ok)
-	for _, r := range "abc" {
-		assert.Contains(t, charMatcher.RuneSet, r)
+	tests := []struct {
+		regex    string
+		charSet  string
+		negative bool
+	}{
+		{"[abc]", "abc", false},
+		{"[^cde]", "cde", true},
 	}
-	assert.Equal(t, len(charMatcher.RuneSet), 3)
+
+	for _, tt := range tests {
+		t.Run(tt.regex, func(t *testing.T) {
+			p := parser.NewParser(tt.regex)
+			pattern, err := p.Parse()
+			require.NoError(t, err)
+			assert.Equal(t, patterns.CharacterGroup, pattern.Type)
+			charMatcher, ok := pattern.CharMatcher.(patterns.CharacterGroupMatcher)
+			assert.Equal(t, true, ok)
+			assert.Equal(t, tt.negative, charMatcher.Negative)
+			for _, r := range tt.charSet {
+				assert.Contains(t, charMatcher.RuneSet, r)
+			}
+			assert.Equal(t, len(charMatcher.RuneSet), 3)
+		})
+	}
 }

@@ -8,16 +8,18 @@ import (
 )
 
 type testCase struct {
-	regex string
-	line string
+	regex     string
+	line      string
 	isMatched bool
 }
 
 func checkCases(t *testing.T, tests []testCase) {
 	for _, tt := range tests {
-		isMatched, err := matcher.MatchLine([]byte(tt.line), tt.regex)
-		assert.NoError(t, err)
-		assert.Equal(t, tt.isMatched, isMatched)
+		t.Run(tt.regex+"_"+tt.line, func(t *testing.T) {
+			isMatched, err := matcher.MatchLine([]byte(tt.line), tt.regex)
+			assert.NoError(t, err)
+			assert.Equal(t, tt.isMatched, isMatched)
+		})
 	}
 }
 
@@ -26,9 +28,8 @@ func TestUnsupportedPattern(t *testing.T) {
 	assert.Error(t, err)
 }
 
-
 func TestMatchSingleChar(t *testing.T) {
-	tests := []testCase {
+	tests := []testCase{
 		{"a", "abc", true},
 		{"a", "bcd", false},
 	}
@@ -55,6 +56,8 @@ func TestMatchCharacterGroup(t *testing.T) {
 	tests := []testCase{
 		{"[abc]", "defgh", false},
 		{"[abc]", "defgbh", true},
+		{"[^abc]", "defght", true},
+		{"[^abc]", "abcabcab", false},
 	}
 	checkCases(t, tests)
 }

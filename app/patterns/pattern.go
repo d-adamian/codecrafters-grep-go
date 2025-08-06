@@ -41,18 +41,19 @@ func (anm AlphaNumericMatcher) IsMatching(r rune) bool {
 }
 
 type CharacterGroupMatcher struct {
-	RuneSet map[rune]struct{}
+	RuneSet  map[rune]struct{}
+	Negative bool
 }
 
-func NewCharacterGroupMatcher(runes []rune) CharacterGroupMatcher {
+func NewCharacterGroupMatcher(runes []rune, negative bool) CharacterGroupMatcher {
 	runeSet := make(map[rune]struct{})
 	for _, r := range runes {
 		runeSet[r] = struct{}{}
 	}
-	return CharacterGroupMatcher{RuneSet: runeSet}
+	return CharacterGroupMatcher{RuneSet: runeSet, Negative: negative}
 }
 
 func (cgm CharacterGroupMatcher) IsMatching(r rune) bool {
 	_, inSet := cgm.RuneSet[r]
-	return inSet
+	return inSet != cgm.Negative
 }
