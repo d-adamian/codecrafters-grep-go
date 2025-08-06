@@ -50,3 +50,11 @@ func TestMatchAlphaNumericChar(t *testing.T) {
 	}
 	checkCases(t, tests)
 }
+
+func TestMatchCharacterGroup(t *testing.T) {
+	tests := []testCase{
+		{"[abc]", "defgh", false},
+		{"[abc]", "defgbh", true},
+	}
+	checkCases(t, tests)
+}

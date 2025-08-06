@@ -20,7 +20,7 @@ func MatchLine(line []byte, regex string) (bool, error) {
 	return MatchPattern(line, pattern)
 }
 
-func MatchPattern(line []byte, p *patterns.Pattern) (bool, error){
+func MatchPattern(line []byte, p *patterns.Pattern) (bool, error) {
 	var ok bool
 	switch p.Type {
 	case patterns.DigitSymbol:
@@ -30,8 +30,14 @@ func MatchPattern(line []byte, p *patterns.Pattern) (bool, error){
 		ok = matchLiteralChar(line, r)
 	case patterns.AlphaNumericChar:
 		ok = matchAlphaNumericChar(line)
+	case patterns.CharacterGroup:
+		ok = matchCharacterGroup(line, p.CharMatcher)
 	}
 	return ok, nil
+}
+
+func matchCharacterGroup(line []byte, matcher patterns.CharacterMatcher) bool {
+	return matchByPredicate(line, matcher.IsMatching)
 }
 
 func matchByPredicate(line []byte, predicate func(rune) bool) bool {
@@ -51,10 +57,10 @@ func matchDigit(line []byte) bool {
 }
 
 func matchLiteralChar(line []byte, lookupRune rune) bool {
-	return matchByPredicate(line, func(r rune) bool {return r == lookupRune})
+	return matchByPredicate(line, func(r rune) bool { return r == lookupRune })
 }
 
-func matchAlphaNumericChar(line[]byte) bool {
+func matchAlphaNumericChar(line []byte) bool {
 	return matchByPredicate(line, func(r rune) bool {
 		return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
 	})
