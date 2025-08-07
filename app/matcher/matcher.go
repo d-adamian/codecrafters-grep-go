@@ -7,31 +7,55 @@ import (
 	"github.com/codecrafters-io/grep-starter-go/app/patterns"
 )
 
-// TODO: introduce type holding line context
+type Matcher struct {
+	Line     []byte
+	Pattern  patterns.Pattern
+	MatchPos int
+}
 
-func MatchLine(line []byte, regex string) (bool, error) {
+func NewMatcher(line []byte, regex string) (*Matcher, error) {
 	p := parser.NewParser(regex)
 	pattern, err := p.Parse()
+	if err != nil {
+		return nil, err
+	}
+	return &Matcher{
+		Line:     line,
+		Pattern:  pattern,
+		MatchPos: 0,
+	}, nil
+}
+
+func MatchLine(line []byte, regex string) (bool, error) {
+	matcher, err := NewMatcher(line, regex)
 	if err != nil {
 		return false, err
 	}
 
-	return MatchPattern(line, pattern)
+	isMatching := matcher.MatchPattern()
+	return isMatching, nil
 }
 
-func MatchPattern(line []byte, p *patterns.Pattern) (bool, error) {
-	ok := matchUsingMatcher(line, p.CharMatcher)
-	return ok, nil
-}
+func (m *Matcher) MatchPattern() bool {
+	startSlice := m.Line
+	for len(startSlice) > 0 {
+		currentSlice := startSlice
+		isMatching := true
+		for _, patternElement := range m.Pattern {
+			r, size := utf8.DecodeRune(currentSlice)
+			if !patternElement.CharMatcher.IsMatching(r) {
+				isMatching = false
+				break
+			}
+			currentSlice = currentSlice[size:]
+		}
 
-func matchUsingMatcher(line []byte, matcher patterns.CharacterMatcher) bool {
-	currentSlice := line
-	for len(currentSlice) > 0 {
-		r, size := utf8.DecodeRune(currentSlice)
-		if matcher.IsMatching(r) {
+		if isMatching {
 			return true
 		}
-		currentSlice = currentSlice[size:]
+
+		_, size := utf8.DecodeRune(startSlice)
+		startSlice = startSlice[size:]
 	}
 	return false
 }

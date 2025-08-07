@@ -24,7 +24,7 @@ func checkCases(t *testing.T, tests []testCase) {
 }
 
 func TestUnsupportedPattern(t *testing.T) {
-	_, err := matcher.MatchLine([]byte(""), "*+?*")
+	_, err := matcher.MatchLine([]byte(""), "[[[[")
 	assert.Error(t, err)
 }
 
@@ -58,6 +58,15 @@ func TestMatchCharacterGroup(t *testing.T) {
 		{"[abc]", "defgbh", true},
 		{"[^abc]", "defght", true},
 		{"[^abc]", "abcabcab", false},
+	}
+	checkCases(t, tests)
+}
+
+func TestMatchSequence(t *testing.T) {
+	tests := []testCase{
+		{"abc", "deabhtgabrt", false},
+		{"abc", "deabcder", true},
+		{"\\d apple", "3 apples", true},
 	}
 	checkCases(t, tests)
 }

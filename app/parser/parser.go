@@ -16,29 +16,39 @@ func NewParser(regex string) Parser {
 	return Parser{Runes: runes, Pos: 0}
 }
 
-func (p *Parser) Parse() (*patterns.Pattern, error) {
-	if p.Runes[p.Pos] == '\\' {
+func (p *Parser) Parse() (patterns.Pattern, error) {
+	pattern := make(patterns.Pattern, 0)
+
+	for p.Pos < len(p.Runes) {
+		current := p.Runes[p.Pos]
+
+		var err error
+		var element *patterns.PatternElement
+		switch current {
+		case '\\':
+			p.Pos += 1
+			element, err = p.matchEcapeSeq()
+		case '[':
+			p.Pos += 1
+			element, err = p.matchCharacterGroup()
+		default:
+			element = &patterns.PatternElement{
+				Type:        patterns.LiteralChar,
+				CharMatcher: patterns.SingleCharMatcher{R: current},
+			}
+		}
+
+		if err != nil {
+			return nil, err
+		}
+		pattern = append(pattern, *element)
 		p.Pos += 1
-		return p.matchEcapeSeq()
 	}
 
-	if p.Runes[p.Pos] == '[' {
-		p.Pos += 1
-		return p.matchCharacterGroup()
-	}
-
-	if len(p.Runes) > 1 {
-		return nil, p.unsupportedError()
-	}
-	r := p.Runes[p.Pos]
-	pattern := patterns.Pattern{
-		Type:        patterns.LiteralChar,
-		CharMatcher: patterns.SingleCharMatcher{R: r},
-	}
-	return &pattern, nil
+	return pattern, nil
 }
 
-func (p *Parser) matchEcapeSeq() (*patterns.Pattern, error) {
+func (p *Parser) matchEcapeSeq() (*patterns.PatternElement, error) {
 	if p.Pos >= len(p.Runes) {
 		return nil, p.unsupportedError()
 	}
@@ -57,13 +67,14 @@ func (p *Parser) matchEcapeSeq() (*patterns.Pattern, error) {
 		return nil, p.unsupportedError()
 	}
 
-	return &patterns.Pattern{
+	element := patterns.PatternElement{
 		Type:        patternType,
 		CharMatcher: charMatcher,
-	}, nil
+	}
+	return &element, nil
 }
 
-func (p *Parser) matchCharacterGroup() (*patterns.Pattern, error) {
+func (p *Parser) matchCharacterGroup() (*patterns.PatternElement, error) {
 	runes := make([]rune, 0)
 	negative := false
 
@@ -72,16 +83,17 @@ func (p *Parser) matchCharacterGroup() (*patterns.Pattern, error) {
 		p.Pos += 1
 	}
 
-	for p.Runes[p.Pos] != ']' {
+	for p.Pos < len(p.Runes) && p.Runes[p.Pos] != ']' {
 		runes = append(runes, p.Runes[p.Pos])
 		p.Pos += 1
 	}
 
-	if p.Runes[p.Pos] == ']' {
-		return &patterns.Pattern{
+	if p.Pos < len(p.Runes) && p.Runes[p.Pos] == ']' {
+		element := patterns.PatternElement{
 			Type:        patterns.CharacterGroup,
 			CharMatcher: patterns.NewCharacterGroupMatcher(runes, negative),
-		}, nil
+		}
+		return &element, nil
 	}
 	return nil, p.unsupportedError()
 }

@@ -7,7 +7,6 @@ import (
 	"os"
 
 	"github.com/codecrafters-io/grep-starter-go/app/matcher"
-	"github.com/codecrafters-io/grep-starter-go/app/parser"
 )
 
 // Ensures gofmt doesn't remove the "bytes" import above (feel free to remove this!)
@@ -28,14 +27,7 @@ func main() {
 		os.Exit(2)
 	}
 
-	p := parser.NewParser(regex)
-	pattern, err := p.Parse()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(2)
-	}
-
-	ok, err := matcher.MatchPattern(line, pattern)
+	ok, err := matcher.MatchLine(line, regex)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(2)

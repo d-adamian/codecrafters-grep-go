@@ -15,7 +15,9 @@ type CharacterMatcher interface {
 	IsMatching(r rune) bool
 }
 
-type Pattern struct {
+type Pattern []PatternElement
+
+type PatternElement struct {
 	Type        ElementType
 	CharMatcher CharacterMatcher
 }

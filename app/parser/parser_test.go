@@ -10,7 +10,7 @@ import (
 )
 
 func TestUnsupportedPattern(t *testing.T) {
-	p := parser.NewParser("????????")
+	p := parser.NewParser("[[[[[")
 	_, err := p.Parse()
 	require.Error(t, err)
 }
@@ -31,8 +31,10 @@ func TestSingleElement(t *testing.T) {
 			p := parser.NewParser(tt.regex)
 			pattern, err := p.Parse()
 			require.NoError(t, err)
-			assert.Equal(t, tt.elementType, pattern.Type)
-			assert.Equal(t, tt.matcher, pattern.CharMatcher)
+			assert.Equal(t, 1, len(pattern))
+			element := pattern[0]
+			assert.Equal(t, tt.elementType, element.Type)
+			assert.Equal(t, tt.matcher, element.CharMatcher)
 		})
 	}
 }
@@ -52,14 +54,34 @@ func TestCharacterGroup(t *testing.T) {
 			p := parser.NewParser(tt.regex)
 			pattern, err := p.Parse()
 			require.NoError(t, err)
-			assert.Equal(t, patterns.CharacterGroup, pattern.Type)
-			charMatcher, ok := pattern.CharMatcher.(patterns.CharacterGroupMatcher)
+			assert.Equal(t, 1, len(pattern))
+			element := pattern[0]
+			assert.Equal(t, patterns.CharacterGroup, element.Type)
+			charMatcher, ok := element.CharMatcher.(patterns.CharacterGroupMatcher)
 			assert.Equal(t, true, ok)
 			assert.Equal(t, tt.negative, charMatcher.Negative)
 			for _, r := range tt.charSet {
 				assert.Contains(t, charMatcher.RuneSet, r)
 			}
 			assert.Equal(t, len(charMatcher.RuneSet), 3)
+		})
+	}
+}
+
+func TestSequence(t *testing.T) {
+	tests := []struct {
+		regex    string
+		matchers []patterns.CharacterMatcher
+	}{
+		{"ab", []patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.SingleCharMatcher{R: 'b'}}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.regex, func(t *testing.T) {
+			p := parser.NewParser(tt.regex)
+			pattern, err := p.Parse()
+			require.NoError(t, err)
+			assert.Equal(t, len(tt.matchers), len(pattern))
 		})
 	}
 }
