@@ -10,6 +10,7 @@ const (
 	AlphaNumericChar
 	CharacterGroup
 	StartOfString
+	EndOfString
 )
 
 type CharacterMatcher interface {

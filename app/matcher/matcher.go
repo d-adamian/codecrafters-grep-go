@@ -42,7 +42,11 @@ func (m *Matcher) MatchPattern() bool {
 		isMatching := true
 		for _, patternElement := range m.Pattern {
 			if currentPos >= len(runes) {
-				isMatching = false
+				if patternElement.Type == patterns.EndOfString {
+					isMatching = true
+				} else {
+					isMatching = false
+				}
 				break
 			}
 

@@ -78,3 +78,11 @@ func TestMatchStartOfString(t *testing.T) {
 	}
 	checkCases(t, tests)
 }
+
+func TestMatchEndOfString(t *testing.T) {
+	tests := []testCase{
+		{"dog$", "dogs", false},
+		{"dog$", "dog", true},
+	}
+	checkCases(t, tests)
+}
