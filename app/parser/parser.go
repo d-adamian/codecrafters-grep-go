@@ -63,6 +63,9 @@ func (p *Parser) matchEcapeSeq() (*patterns.PatternElement, error) {
 	case 'w':
 		patternType = patterns.AlphaNumericChar
 		charMatcher = patterns.AlphaNumericMatcher{}
+	case '\\':
+		patternType = patterns.LiteralChar
+		charMatcher = patterns.SingleCharMatcher{R: '\\'}
 	default:
 		return nil, p.unsupportedError()
 	}

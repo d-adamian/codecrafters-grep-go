@@ -24,6 +24,7 @@ func TestSingleElement(t *testing.T) {
 		{"a", patterns.LiteralChar, patterns.SingleCharMatcher{R: 'a'}},
 		{"\\d", patterns.DigitSymbol, patterns.DigitsMatcher{}},
 		{"\\w", patterns.AlphaNumericChar, patterns.AlphaNumericMatcher{}},
+		{"\\\\", patterns.LiteralChar, patterns.SingleCharMatcher{R: '\\'}},
 	}
 
 	for _, tt := range tests {
