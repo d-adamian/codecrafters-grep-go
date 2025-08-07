@@ -31,6 +31,11 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 		case '[':
 			p.Pos += 1
 			element, err = p.matchCharacterGroup()
+		case '^':
+			element = &patterns.PatternElement{
+				Type:        patterns.StartOfString,
+				CharMatcher: patterns.DummyMatcher{},
+			}
 		default:
 			element = &patterns.PatternElement{
 				Type:        patterns.LiteralChar,
@@ -63,11 +68,9 @@ func (p *Parser) matchEcapeSeq() (*patterns.PatternElement, error) {
 	case 'w':
 		patternType = patterns.AlphaNumericChar
 		charMatcher = patterns.AlphaNumericMatcher{}
-	case '\\':
-		patternType = patterns.LiteralChar
-		charMatcher = patterns.SingleCharMatcher{R: '\\'}
 	default:
-		return nil, p.unsupportedError()
+		patternType = patterns.LiteralChar
+		charMatcher = patterns.SingleCharMatcher{R: p.Runes[p.Pos]}
 	}
 
 	element := patterns.PatternElement{

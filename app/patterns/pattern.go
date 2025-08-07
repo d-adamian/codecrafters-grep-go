@@ -9,6 +9,7 @@ const (
 	DigitSymbol
 	AlphaNumericChar
 	CharacterGroup
+	StartOfString
 )
 
 type CharacterMatcher interface {
@@ -58,4 +59,10 @@ func NewCharacterGroupMatcher(runes []rune, negative bool) CharacterGroupMatcher
 func (cgm CharacterGroupMatcher) IsMatching(r rune) bool {
 	_, inSet := cgm.RuneSet[r]
 	return inSet != cgm.Negative
+}
+
+type DummyMatcher struct{}
+
+func (dm DummyMatcher) IsMatching(r rune) bool {
+	return false
 }

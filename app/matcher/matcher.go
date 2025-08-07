@@ -1,8 +1,6 @@
 package matcher
 
 import (
-	"unicode/utf8"
-
 	"github.com/codecrafters-io/grep-starter-go/app/parser"
 	"github.com/codecrafters-io/grep-starter-go/app/patterns"
 )
@@ -37,25 +35,40 @@ func MatchLine(line []byte, regex string) (bool, error) {
 }
 
 func (m *Matcher) MatchPattern() bool {
-	startSlice := m.Line
-	for len(startSlice) > 0 {
-		currentSlice := startSlice
+	runes := []rune(string(m.Line))
+	startPos := 0
+	for startPos < len(runes) {
+		currentPos := startPos
 		isMatching := true
 		for _, patternElement := range m.Pattern {
-			r, size := utf8.DecodeRune(currentSlice)
+			if currentPos >= len(runes) {
+				isMatching = false
+				break
+			}
+
+			if patternElement.Type == patterns.StartOfString {
+				if startPos > 0 {
+					isMatching = false
+					break
+				} else {
+					continue
+				}
+			}
+
+			r := runes[currentPos]
 			if !patternElement.CharMatcher.IsMatching(r) {
 				isMatching = false
 				break
 			}
-			currentSlice = currentSlice[size:]
+
+			currentPos += 1
 		}
 
 		if isMatching {
 			return true
 		}
 
-		_, size := utf8.DecodeRune(startSlice)
-		startSlice = startSlice[size:]
+		startPos += 1
 	}
 	return false
 }

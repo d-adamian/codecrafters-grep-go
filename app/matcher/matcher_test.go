@@ -70,3 +70,11 @@ func TestMatchSequence(t *testing.T) {
 	}
 	checkCases(t, tests)
 }
+
+func TestMatchStartOfString(t *testing.T) {
+	tests := []testCase{
+		{"^abc", "1abc", false},
+		{"^abc", "abc", true},
+	}
+	checkCases(t, tests)
+}
