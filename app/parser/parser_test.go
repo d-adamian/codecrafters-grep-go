@@ -39,6 +39,7 @@ func TestSingleElement(t *testing.T) {
 			element := pattern[0]
 			assert.Equal(t, tt.elementType, element.Type)
 			assert.Equal(t, tt.matcher, element.CharMatcher)
+			assert.Equal(t, patterns.ExactlyOnce, element.Quantifier)
 		})
 	}
 }
@@ -61,6 +62,7 @@ func TestCharacterGroup(t *testing.T) {
 			assert.Equal(t, 1, len(pattern))
 			element := pattern[0]
 			assert.Equal(t, patterns.CharacterGroup, element.Type)
+			assert.Equal(t, patterns.ExactlyOnce, element.Quantifier)
 			charMatcher, ok := element.CharMatcher.(patterns.CharacterGroupMatcher)
 			assert.Equal(t, true, ok)
 			assert.Equal(t, tt.negative, charMatcher.Negative)
@@ -74,10 +76,25 @@ func TestCharacterGroup(t *testing.T) {
 
 func TestSequence(t *testing.T) {
 	tests := []struct {
-		regex    string
-		matchers []patterns.CharacterMatcher
+		regex       string
+		matchers    []patterns.CharacterMatcher
+		quantifiers []patterns.Quantifier
 	}{
-		{"ab", []patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.SingleCharMatcher{R: 'b'}}},
+		{
+			"ab",
+			[]patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.SingleCharMatcher{R: 'b'}},
+			[]patterns.Quantifier{patterns.ExactlyOnce, patterns.ExactlyOnce},
+		},
+		{
+			"a+b",
+			[]patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.SingleCharMatcher{R: 'b'}},
+			[]patterns.Quantifier{patterns.OneOrMoreTimes, patterns.ExactlyOnce},
+		},
+		{
+			"a\\d+",
+			[]patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.DigitsMatcher{}},
+			[]patterns.Quantifier{patterns.ExactlyOnce, patterns.OneOrMoreTimes},
+		},
 	}
 
 	for _, tt := range tests {
@@ -86,6 +103,11 @@ func TestSequence(t *testing.T) {
 			pattern, err := p.Parse()
 			require.NoError(t, err)
 			assert.Equal(t, len(tt.matchers), len(pattern))
+			assert.Equal(t, len(tt.quantifiers), len(pattern))
+			for i := range tt.matchers {
+				assert.Equal(t, tt.matchers[i], pattern[i].CharMatcher)
+				assert.Equal(t, tt.quantifiers[i], pattern[i].Quantifier)
+			}
 		})
 	}
 }

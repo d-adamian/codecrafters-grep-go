@@ -59,13 +59,13 @@ func (m *Matcher) MatchPattern() bool {
 				}
 			}
 
-			r := runes[currentPos]
-			if !patternElement.CharMatcher.IsMatching(r) {
+			elementMatched, shift := m.matchesRegularPatternElement(patternElement, runes, currentPos)
+			if !elementMatched {
 				isMatching = false
 				break
 			}
 
-			currentPos += 1
+			currentPos += shift
 		}
 
 		if isMatching {
@@ -75,4 +75,22 @@ func (m *Matcher) MatchPattern() bool {
 		startPos += 1
 	}
 	return false
+}
+
+func (m *Matcher) matchesRegularPatternElement(element patterns.PatternElement, runes []rune, currentPos int) (bool, int) {
+	switch element.Quantifier {
+	case patterns.ExactlyOnce:
+		r := runes[currentPos]
+		if !element.CharMatcher.IsMatching(r) {
+			return false, 0
+		}
+		return true, 1
+	case patterns.OneOrMoreTimes:
+		numMatched := 0
+		for element.CharMatcher.IsMatching(runes[currentPos+numMatched]) {
+			numMatched += 1
+		}
+		return numMatched > 0, numMatched
+	}
+	return false, 0
 }

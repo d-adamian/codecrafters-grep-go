@@ -86,3 +86,12 @@ func TestMatchEndOfString(t *testing.T) {
 	}
 	checkCases(t, tests)
 }
+
+func TestMatchQuantifier(t *testing.T) {
+	tests := []testCase{
+		{"ca+ts", "cts", false},
+		{"ca+ts", "cbts", false},
+		{"ca+ts", "caaats", true},
+	}
+	checkCases(t, tests)
+}

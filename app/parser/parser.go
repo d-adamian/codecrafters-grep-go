@@ -51,8 +51,16 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 		if err != nil {
 			return nil, err
 		}
-		pattern = append(pattern, *element)
 		p.Pos += 1
+		if p.Pos < len(p.Runes) {
+			if p.Runes[p.Pos] == '+' {
+				element.Quantifier = patterns.OneOrMoreTimes
+				p.Pos += 1
+			}
+		}
+
+		pattern = append(pattern, *element)
+
 	}
 
 	return pattern, nil

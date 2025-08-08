@@ -13,6 +13,13 @@ const (
 	EndOfString
 )
 
+type Quantifier int
+
+const (
+	ExactlyOnce Quantifier = iota
+	OneOrMoreTimes
+)
+
 type CharacterMatcher interface {
 	IsMatching(r rune) bool
 }
@@ -22,6 +29,7 @@ type Pattern []PatternElement
 type PatternElement struct {
 	Type        ElementType
 	CharMatcher CharacterMatcher
+	Quantifier  Quantifier
 }
 
 type SingleCharMatcher struct {
