@@ -1,6 +1,9 @@
 package patterns
 
-import "unicode"
+import (
+	"fmt"
+	"unicode"
+)
 
 type ElementType int
 
@@ -17,7 +20,7 @@ type Quantifier int
 
 const (
 	ExactlyOnce Quantifier = iota
-	OneOrMoreTimes
+	ZeroOrMoreTimes
 )
 
 type CharacterMatcher interface {
@@ -26,10 +29,18 @@ type CharacterMatcher interface {
 
 type Pattern []PatternElement
 
+func (p Pattern) String() string {
+	return fmt.Sprintf("Pattern: %v", []PatternElement(p))
+}
+
 type PatternElement struct {
 	Type        ElementType
 	CharMatcher CharacterMatcher
 	Quantifier  Quantifier
+}
+
+func (pe *PatternElement) String() string {
+	return fmt.Sprintf("PatternElement{Type=%d, CharMatcher=%s, Quantifier=%d}", pe.Type, pe.CharMatcher, pe.Quantifier)
 }
 
 type SingleCharMatcher struct {
@@ -40,16 +51,28 @@ func (scm SingleCharMatcher) IsMatching(r rune) bool {
 	return scm.R == r
 }
 
+func (scm SingleCharMatcher) String() string {
+	return fmt.Sprintf("SingleCharMatcher('%s')", string([]rune{scm.R}))
+}
+
 type DigitsMatcher struct{}
 
 func (dm DigitsMatcher) IsMatching(r rune) bool {
 	return unicode.IsDigit(r)
 }
 
+func (d DigitsMatcher) String() string {
+	return "DigitsMatcher"
+}
+
 type AlphaNumericMatcher struct{}
 
 func (anm AlphaNumericMatcher) IsMatching(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
+}
+
+func (anm AlphaNumericMatcher) String() string {
+	return "AlphaNumericMatcher"
 }
 
 type CharacterGroupMatcher struct {
@@ -70,8 +93,16 @@ func (cgm CharacterGroupMatcher) IsMatching(r rune) bool {
 	return inSet != cgm.Negative
 }
 
+func (cgm CharacterGroupMatcher) String() string {
+	return fmt.Sprintf("CharacterGroupMatcher(runeSet=%v, negative=%v)", cgm.RuneSet, cgm.Negative)
+}
+
 type DummyMatcher struct{}
 
 func (dm DummyMatcher) IsMatching(r rune) bool {
 	return false
+}
+
+func (dm DummyMatcher) String() string {
+	return "DummyMatcher"
 }

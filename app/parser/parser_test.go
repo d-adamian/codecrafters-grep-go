@@ -87,13 +87,13 @@ func TestSequence(t *testing.T) {
 		},
 		{
 			"a+b",
-			[]patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.SingleCharMatcher{R: 'b'}},
-			[]patterns.Quantifier{patterns.OneOrMoreTimes, patterns.ExactlyOnce},
+			[]patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.SingleCharMatcher{R: 'a'}, patterns.SingleCharMatcher{R: 'b'}},
+			[]patterns.Quantifier{patterns.ExactlyOnce, patterns.ZeroOrMoreTimes, patterns.ExactlyOnce},
 		},
 		{
 			"a\\d+",
-			[]patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.DigitsMatcher{}},
-			[]patterns.Quantifier{patterns.ExactlyOnce, patterns.OneOrMoreTimes},
+			[]patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.DigitsMatcher{}, patterns.DigitsMatcher{}},
+			[]patterns.Quantifier{patterns.ExactlyOnce, patterns.ExactlyOnce, patterns.ZeroOrMoreTimes},
 		},
 	}
 

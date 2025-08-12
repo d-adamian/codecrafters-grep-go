@@ -54,7 +54,14 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 		p.Pos += 1
 		if p.Pos < len(p.Runes) {
 			if p.Runes[p.Pos] == '+' {
-				element.Quantifier = patterns.OneOrMoreTimes
+				extraElement := patterns.PatternElement{
+					Type:        element.Type,
+					CharMatcher: element.CharMatcher,
+					Quantifier:  patterns.ExactlyOnce,
+				}
+				pattern = append(pattern, extraElement)
+
+				element.Quantifier = patterns.ZeroOrMoreTimes
 				p.Pos += 1
 			}
 		}
@@ -118,5 +125,5 @@ func (p *Parser) matchCharacterGroup() (*patterns.PatternElement, error) {
 }
 
 func (p *Parser) unsupportedError() error {
-	return fmt.Errorf("Unsupported pattern: %q", string(p.Runes))
+	return fmt.Errorf("unsupported pattern: %q", string(p.Runes))
 }
