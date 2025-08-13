@@ -102,6 +102,7 @@ func TestMatchZeroOrOne(t *testing.T) {
 		{"dog?", "cat", false},
 		{"dog?", "dog", true},
 		{"dog?", "dogs", true},
+		{"ca?t", "act", true},
 	}
 
 	checkCases(t, tests)

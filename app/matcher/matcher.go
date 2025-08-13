@@ -172,7 +172,7 @@ func (ss *searchState) processZeroOrOnce() {
 	} else {
 		isMatch, consumed := ss.matchesElementAtPosition()
 		ss.pos += consumed
-		ss.pushBacktrackItem(isMatch, consumed)
+		ss.pushBacktrackItem(isMatch && consumed > 0, consumed)
 		ss.currentState = ss.queue.popFront()
 	}
 }
@@ -228,6 +228,9 @@ func (ss *searchState) matchesElementAtPosition() (bool, int) {
 		return isMatching, 0
 	default:
 		r := ss.matcher.Runes[ss.pos]
-		return element.CharMatcher.IsMatching(r), 1
+		if element.CharMatcher.IsMatching(r) {
+			return true, 1
+		}
+		return false, 0
 	}
 }
