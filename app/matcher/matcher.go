@@ -42,22 +42,8 @@ func MatchLine(line []byte, regex string) (bool, error) {
 		return false, err
 	}
 
-	isMatching, _ := matcher.MatchPattern()
-	return isMatching, nil
-}
-
-func (m *Matcher) matchesElementAtPosition(element *patterns.PatternElement, position int) (bool, int) {
-	switch {
-	case position >= len(m.Runes):
-		isMatching := element.Type == patterns.EndOfString
-		return isMatching, 0
-	case element.Type == patterns.StartOfString:
-		isMatching := position == 0
-		return isMatching, 0
-	default:
-		r := m.Runes[position]
-		return element.CharMatcher.IsMatching(r), 1
-	}
+	isMatching, err := matcher.MatchPattern()
+	return isMatching, err
 }
 
 func (m *Matcher) MatchPattern() (bool, error) {
@@ -140,7 +126,7 @@ func (ss *searchState) matches() (bool, int, error) {
 	for ss.currentState != nil {
 		switch ss.currentState.Quantifier {
 		case patterns.ExactlyOnce:
-			isMatch, consumed := ss.matcher.matchesElementAtPosition(ss.currentState, ss.pos)
+			isMatch, consumed := ss.matchesElementAtPosition()
 
 			if !isMatch {
 				indexBeforeBacktracking := ss.pos
@@ -153,9 +139,11 @@ func (ss *searchState) matches() (bool, int, error) {
 
 			ss.pushExactlyOnce(consumed)
 			continue
+		case patterns.ZeroOrOnce:
+			ss.processZeroOrOnce()
+			continue
 		case patterns.ZeroOrMoreTimes:
 			ss.processZeroOrMore()
-
 			continue
 		default:
 			return false, 0, fmt.Errorf("unsupported quantifier: %v", ss.currentState.Quantifier)
@@ -165,15 +153,39 @@ func (ss *searchState) matches() (bool, int, error) {
 	return true, ss.pos, nil
 }
 
-func (ss *searchState) processZeroOrMore() {
-	backtrackState := backtrackItem{
-		isBacktrackable: true,
+func (ss *searchState) newBacktrackItem(isBacktrackable bool, consumptions ...int) backtrackItem {
+	return backtrackItem{
+		isBacktrackable: isBacktrackable,
 		state:           ss.currentState,
-		consumptions:    stack[int]{},
+		consumptions:    stack[int]{consumptions},
 	}
+}
+
+func (ss *searchState) pushBacktrackItem(isBacktrackable bool, consumptions ...int) {
+	ss.backtrackStack.push(ss.newBacktrackItem(isBacktrackable, consumptions...))
+}
+
+func (ss *searchState) processZeroOrOnce() {
+	if ss.isAfterEndOfString() {
+		ss.pushBacktrackItem(false, 0)
+		ss.currentState = ss.queue.popFront()
+	} else {
+		isMatch, consumed := ss.matchesElementAtPosition()
+		ss.pos += consumed
+		ss.pushBacktrackItem(isMatch, consumed)
+		ss.currentState = ss.queue.popFront()
+	}
+}
+
+func (ss *searchState) isAfterEndOfString() bool {
+	return ss.pos >= len(ss.matcher.Runes)
+}
+
+func (ss *searchState) processZeroOrMore() {
+	backtrackState := ss.newBacktrackItem(true)
 
 	for {
-		if ss.pos >= len(ss.matcher.Runes) {
+		if ss.isAfterEndOfString() {
 			if backtrackState.consumptions.isEmpty() {
 				backtrackState.consumptions.push(0)
 				backtrackState.isBacktrackable = false
@@ -183,7 +195,7 @@ func (ss *searchState) processZeroOrMore() {
 			break
 		}
 
-		isMatch, consumed := ss.matcher.matchesElementAtPosition(ss.currentState, ss.pos)
+		isMatch, consumed := ss.matchesElementAtPosition()
 		if !isMatch || consumed == 0 {
 			if backtrackState.consumptions.isEmpty() {
 				backtrackState.consumptions.push(0)
@@ -200,11 +212,22 @@ func (ss *searchState) processZeroOrMore() {
 }
 
 func (ss *searchState) pushExactlyOnce(consumed int) {
-	ss.backtrackStack.push(backtrackItem{
-		isBacktrackable: false,
-		state:           ss.currentState,
-		consumptions:    stack[int]{[]int{consumed}},
-	})
+	ss.pushBacktrackItem(false, consumed)
 	ss.pos += consumed
 	ss.currentState = ss.queue.popFront()
+}
+
+func (ss *searchState) matchesElementAtPosition() (bool, int) {
+	element := ss.currentState
+	switch {
+	case ss.pos >= len(ss.matcher.Runes):
+		isMatching := element.Type == patterns.EndOfString
+		return isMatching, 0
+	case element.Type == patterns.StartOfString:
+		isMatching := ss.pos == 0
+		return isMatching, 0
+	default:
+		r := ss.matcher.Runes[ss.pos]
+		return element.CharMatcher.IsMatching(r), 1
+	}
 }

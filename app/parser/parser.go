@@ -53,7 +53,8 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 		}
 		p.Pos += 1
 		if p.Pos < len(p.Runes) {
-			if p.Runes[p.Pos] == '+' {
+			switch p.Runes[p.Pos] {
+			case '+':
 				extraElement := patterns.PatternElement{
 					Type:        element.Type,
 					CharMatcher: element.CharMatcher,
@@ -62,6 +63,9 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 				pattern = append(pattern, extraElement)
 
 				element.Quantifier = patterns.ZeroOrMoreTimes
+				p.Pos += 1
+			case '?':
+				element.Quantifier = patterns.ZeroOrOnce
 				p.Pos += 1
 			}
 		}

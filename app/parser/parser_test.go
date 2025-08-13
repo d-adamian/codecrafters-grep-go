@@ -25,6 +25,8 @@ func TestSingleElement(t *testing.T) {
 		{"\\d", patterns.DigitSymbol, patterns.DigitsMatcher{}},
 		{"\\w", patterns.AlphaNumericChar, patterns.AlphaNumericMatcher{}},
 		{"\\\\", patterns.LiteralChar, patterns.SingleCharMatcher{R: '\\'}},
+		{"\\+", patterns.LiteralChar, patterns.SingleCharMatcher{R: '+'}},
+		{"\\?", patterns.LiteralChar, patterns.SingleCharMatcher{R: '?'}},
 		{"^", patterns.StartOfString, patterns.DummyMatcher{}},
 		{"\\^", patterns.LiteralChar, patterns.SingleCharMatcher{R: '^'}},
 		{"$", patterns.EndOfString, patterns.DummyMatcher{}},
@@ -94,6 +96,11 @@ func TestSequence(t *testing.T) {
 			"a\\d+",
 			[]patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.DigitsMatcher{}, patterns.DigitsMatcher{}},
 			[]patterns.Quantifier{patterns.ExactlyOnce, patterns.ExactlyOnce, patterns.ZeroOrMoreTimes},
+		},
+		{
+			"a?b",
+			[]patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.SingleCharMatcher{R: 'b'}},
+			[]patterns.Quantifier{patterns.ZeroOrOnce, patterns.ExactlyOnce},
 		},
 	}
 

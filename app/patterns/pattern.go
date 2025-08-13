@@ -20,6 +20,7 @@ type Quantifier int
 
 const (
 	ExactlyOnce Quantifier = iota
+	ZeroOrOnce
 	ZeroOrMoreTimes
 )
 
