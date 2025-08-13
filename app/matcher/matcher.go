@@ -16,7 +16,7 @@ type Matcher struct {
 type backtrackItem struct {
 	isBacktrackable bool
 	state           *patterns.PatternElement
-	consumptions    []int
+	consumptions    stack[int]
 }
 
 func (bi backtrackItem) String() string {
@@ -60,168 +60,151 @@ func (m *Matcher) matchesElementAtPosition(element *patterns.PatternElement, pos
 	}
 }
 
-func (m *Matcher) MatchPattern() (bool, int) {
+func (m *Matcher) MatchPattern() (bool, error) {
 	for startPos := range len(m.Runes) {
-		isMatching, consumed := m.matchesPatternAtPosition(startPos)
+		searchState := m.newSearchState(startPos)
+		isMatching, _, err := searchState.matches()
+		if err != nil {
+			return false, err
+		}
 		if isMatching {
-			return isMatching, consumed
+			return isMatching, nil
 		}
 	}
-	return false, 0
+	return false, nil
 }
 
-func (m *Matcher) matchesPatternAtPosition(startPos int) (bool, int) {
-	queue := deque{}
+type searchState struct {
+	matcher        *Matcher
+	queue          deque[patterns.PatternElement]
+	pos            int
+	backtrackStack stack[backtrackItem]
+	currentState   *patterns.PatternElement
+}
+
+func (m *Matcher) newSearchState(startPos int) *searchState {
+	queue := deque[patterns.PatternElement]{}
 	for _, elem := range m.Pattern {
 		queue.pushBack(&elem)
 	}
 
-	pos := startPos
-	backtrackStack := stack{}
 	currentState := queue.popFront()
+	return &searchState{
+		matcher:        m,
+		queue:          queue,
+		pos:            startPos,
+		backtrackStack: stack[backtrackItem]{},
+		currentState:   currentState,
+	}
+}
 
-	backtrack := func() bool {
-		queue.pushFront(currentState)
-		couldBacktrack := false
+func (ss *searchState) backtrack() bool {
+	ss.queue.pushFront(ss.currentState)
+	couldBacktrack := false
 
-		for !backtrackStack.isEmpty() {
-			stackItem := backtrackStack.pop()
+	for !ss.backtrackStack.isEmpty() {
+		stackItem := ss.backtrackStack.pop()
 
-			if stackItem.isBacktrackable {
-				if len(stackItem.consumptions) == 0 {
-					queue.pushFront(stackItem.state)
-					continue
-				}
+		if stackItem.isBacktrackable {
+			if stackItem.consumptions.isEmpty() {
+				ss.queue.pushFront(stackItem.state)
+				continue
+			}
 
-				n := stackItem.consumptions[len(stackItem.consumptions)-1]
-				consumptions := stackItem.consumptions[:len(stackItem.consumptions)-1]
-				pos -= n
-				backtrackStack.push(backtrackItem{
-					isBacktrackable: stackItem.isBacktrackable,
-					state:           stackItem.state,
-					consumptions:    consumptions,
-				})
-				couldBacktrack = true
-				break
-			} else {
-				queue.pushFront(stackItem.state)
-				for _, n := range stackItem.consumptions {
-					pos -= n
-				}
+			n := stackItem.consumptions.pop()
+			ss.pos -= n
+			ss.backtrackStack.push(backtrackItem{
+				isBacktrackable: stackItem.isBacktrackable,
+				state:           stackItem.state,
+				consumptions:    stackItem.consumptions,
+			})
+			couldBacktrack = true
+			break
+		} else {
+			ss.queue.pushFront(stackItem.state)
+			for _, n := range stackItem.consumptions.items {
+				ss.pos -= n
 			}
 		}
-
-		if couldBacktrack {
-			currentState = queue.popFront()
-		}
-
-		return couldBacktrack
 	}
 
-	for currentState != nil {
-		switch currentState.Quantifier {
+	if couldBacktrack {
+		ss.currentState = ss.queue.popFront()
+	}
+
+	return couldBacktrack
+}
+
+func (ss *searchState) matches() (bool, int, error) {
+
+	for ss.currentState != nil {
+		switch ss.currentState.Quantifier {
 		case patterns.ExactlyOnce:
-			isMatch, consumed := m.matchesElementAtPosition(currentState, pos)
+			isMatch, consumed := ss.matcher.matchesElementAtPosition(ss.currentState, ss.pos)
 
 			if !isMatch {
-				indexBeforeBacktracking := pos
-				couldBacktrack := backtrack()
+				indexBeforeBacktracking := ss.pos
+				couldBacktrack := ss.backtrack()
 				if !couldBacktrack {
-					return false, indexBeforeBacktracking
+					return false, indexBeforeBacktracking, nil
 				}
 				continue
 			}
 
-			backtrackStack.push(backtrackItem{
-				isBacktrackable: false,
-				state:           currentState,
-				consumptions:    []int{consumed},
-			})
-			pos += consumed
-			currentState = queue.popFront()
+			ss.pushExactlyOnce(consumed)
 			continue
 		case patterns.ZeroOrMoreTimes:
-			backtrackState := backtrackItem{
-				isBacktrackable: true,
-				state:           currentState,
-				consumptions:    []int{},
-			}
-
-			for {
-				if pos >= len(m.Runes) {
-					if len(backtrackState.consumptions) == 0 {
-						backtrackState.consumptions = append(backtrackState.consumptions, 0)
-						backtrackState.isBacktrackable = false
-					}
-					backtrackStack.push(backtrackState)
-					currentState = queue.popFront()
-					break
-				}
-
-				isMatch, consumed := m.matchesElementAtPosition(currentState, pos)
-				if !isMatch || consumed == 0 {
-					if len(backtrackState.consumptions) == 0 {
-						backtrackState.consumptions = append(backtrackState.consumptions, 0)
-						backtrackState.isBacktrackable = false
-					}
-					backtrackStack.push(backtrackState)
-					currentState = queue.popFront()
-					break
-				}
-
-				backtrackState.consumptions = append(backtrackState.consumptions, consumed)
-				pos += consumed
-			}
+			ss.processZeroOrMore()
 
 			continue
 		default:
-			// TODO: return error
-			fmt.Println("Unsupported quantifier")
+			return false, 0, fmt.Errorf("unsupported quantifier: %v", ss.currentState.Quantifier)
 		}
 	}
 
-	return true, pos
+	return true, ss.pos, nil
 }
 
-type deque struct {
-	items []*patterns.PatternElement
-}
-
-func (d *deque) pushFront(item *patterns.PatternElement) {
-	d.items = append([]*patterns.PatternElement{item}, d.items...)
-}
-
-func (d *deque) isEmpty() bool {
-	return len(d.items) == 0
-}
-
-func (d *deque) popFront() *patterns.PatternElement {
-	if d.isEmpty() {
-		return nil
+func (ss *searchState) processZeroOrMore() {
+	backtrackState := backtrackItem{
+		isBacktrackable: true,
+		state:           ss.currentState,
+		consumptions:    stack[int]{},
 	}
-	item := d.items[0]
-	d.items = d.items[1:]
-	return item
+
+	for {
+		if ss.pos >= len(ss.matcher.Runes) {
+			if backtrackState.consumptions.isEmpty() {
+				backtrackState.consumptions.push(0)
+				backtrackState.isBacktrackable = false
+			}
+			ss.backtrackStack.push(backtrackState)
+			ss.currentState = ss.queue.popFront()
+			break
+		}
+
+		isMatch, consumed := ss.matcher.matchesElementAtPosition(ss.currentState, ss.pos)
+		if !isMatch || consumed == 0 {
+			if backtrackState.consumptions.isEmpty() {
+				backtrackState.consumptions.push(0)
+				backtrackState.isBacktrackable = false
+			}
+			ss.backtrackStack.push(backtrackState)
+			ss.currentState = ss.queue.popFront()
+			break
+		}
+
+		backtrackState.consumptions.push(consumed)
+		ss.pos += consumed
+	}
 }
 
-func (d *deque) pushBack(item *patterns.PatternElement) {
-	d.items = append(d.items, item)
-}
-
-type stack struct {
-	items []backtrackItem
-}
-
-func (s *stack) push(item backtrackItem) {
-	s.items = append(s.items, item)
-}
-
-func (s *stack) isEmpty() bool {
-	return len(s.items) == 0
-}
-
-func (s *stack) pop() backtrackItem {
-	item := s.items[len(s.items)-1]
-	s.items = s.items[:len(s.items)-1]
-	return item
+func (ss *searchState) pushExactlyOnce(consumed int) {
+	ss.backtrackStack.push(backtrackItem{
+		isBacktrackable: false,
+		state:           ss.currentState,
+		consumptions:    stack[int]{[]int{consumed}},
+	})
+	ss.pos += consumed
+	ss.currentState = ss.queue.popFront()
 }
