@@ -41,6 +41,11 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 				Type:        patterns.EndOfString,
 				CharMatcher: patterns.DummyMatcher{},
 			}
+		case '.':
+			element = &patterns.PatternElement{
+				Type:        patterns.Wildcard,
+				CharMatcher: patterns.WildcardMatcher{},
+			}
 		default:
 			element = &patterns.PatternElement{
 				Type:        patterns.LiteralChar,

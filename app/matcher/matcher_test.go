@@ -87,6 +87,16 @@ func TestMatchEndOfString(t *testing.T) {
 	checkCases(t, tests)
 }
 
+func TestMatchWildcard(t *testing.T) {
+	tests := []testCase{
+		{".", "a", true},
+		{".", "b", true},
+		{"a.b", "aca", false},
+		{"a.b", "acb", true},
+	}
+	checkCases(t, tests)
+}
+
 func TestMatchOneOrMore(t *testing.T) {
 	tests := []testCase{
 		{"ca+ts", "cts", false},

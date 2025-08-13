@@ -11,6 +11,7 @@ const (
 	LiteralChar ElementType = iota
 	DigitSymbol
 	AlphaNumericChar
+	Wildcard
 	CharacterGroup
 	StartOfString
 	EndOfString
@@ -106,4 +107,14 @@ func (dm DummyMatcher) IsMatching(r rune) bool {
 
 func (dm DummyMatcher) String() string {
 	return "DummyMatcher"
+}
+
+type WildcardMatcher struct{}
+
+func (wm WildcardMatcher) IsMatching(r rune) bool {
+	return true
+}
+
+func (wm WildcardMatcher) String() string {
+	return "WildcardMatcher"
 }
