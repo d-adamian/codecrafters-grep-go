@@ -3,6 +3,7 @@ package matcher
 import (
 	"fmt"
 
+	"github.com/codecrafters-io/grep-starter-go/app/containers"
 	"github.com/codecrafters-io/grep-starter-go/app/parser"
 	"github.com/codecrafters-io/grep-starter-go/app/patterns"
 )
@@ -16,7 +17,7 @@ type Matcher struct {
 type backtrackItem struct {
 	isBacktrackable bool
 	state           *patterns.PatternElement
-	consumptions    stack[int]
+	consumptions    containers.Stack[int]
 }
 
 func (bi backtrackItem) String() string {
@@ -62,44 +63,44 @@ func (m *Matcher) MatchPattern() (bool, error) {
 
 type searchState struct {
 	matcher        *Matcher
-	queue          deque[patterns.PatternElement]
+	queue          containers.Deque[patterns.PatternElement]
 	pos            int
-	backtrackStack stack[backtrackItem]
+	backtrackStack containers.Stack[backtrackItem]
 	currentState   *patterns.PatternElement
 }
 
 func (m *Matcher) newSearchState(startPos int) *searchState {
-	queue := deque[patterns.PatternElement]{}
+	queue := containers.Deque[patterns.PatternElement]{}
 	for _, elem := range m.Pattern {
-		queue.pushBack(&elem)
+		queue.PushBack(&elem)
 	}
 
-	currentState := queue.popFront()
+	currentState := queue.PopFront()
 	return &searchState{
 		matcher:        m,
 		queue:          queue,
 		pos:            startPos,
-		backtrackStack: stack[backtrackItem]{},
+		backtrackStack: containers.Stack[backtrackItem]{},
 		currentState:   currentState,
 	}
 }
 
 func (ss *searchState) backtrack() bool {
-	ss.queue.pushFront(ss.currentState)
+	ss.queue.PushFront(ss.currentState)
 	couldBacktrack := false
 
-	for !ss.backtrackStack.isEmpty() {
-		stackItem := ss.backtrackStack.pop()
+	for !ss.backtrackStack.IsEmpty() {
+		stackItem := ss.backtrackStack.Pop()
 
 		if stackItem.isBacktrackable {
-			if stackItem.consumptions.isEmpty() {
-				ss.queue.pushFront(stackItem.state)
+			if stackItem.consumptions.IsEmpty() {
+				ss.queue.PushFront(stackItem.state)
 				continue
 			}
 
-			n := stackItem.consumptions.pop()
+			n := stackItem.consumptions.Pop()
 			ss.pos -= n
-			ss.backtrackStack.push(backtrackItem{
+			ss.backtrackStack.Push(backtrackItem{
 				isBacktrackable: stackItem.isBacktrackable,
 				state:           stackItem.state,
 				consumptions:    stackItem.consumptions,
@@ -107,15 +108,15 @@ func (ss *searchState) backtrack() bool {
 			couldBacktrack = true
 			break
 		} else {
-			ss.queue.pushFront(stackItem.state)
-			for _, n := range stackItem.consumptions.items {
+			ss.queue.PushFront(stackItem.state)
+			for _, n := range stackItem.consumptions.Items {
 				ss.pos -= n
 			}
 		}
 	}
 
 	if couldBacktrack {
-		ss.currentState = ss.queue.popFront()
+		ss.currentState = ss.queue.PopFront()
 	}
 
 	return couldBacktrack
@@ -157,23 +158,23 @@ func (ss *searchState) newBacktrackItem(isBacktrackable bool, consumptions ...in
 	return backtrackItem{
 		isBacktrackable: isBacktrackable,
 		state:           ss.currentState,
-		consumptions:    stack[int]{consumptions},
+		consumptions:    containers.Stack[int]{consumptions},
 	}
 }
 
 func (ss *searchState) pushBacktrackItem(isBacktrackable bool, consumptions ...int) {
-	ss.backtrackStack.push(ss.newBacktrackItem(isBacktrackable, consumptions...))
+	ss.backtrackStack.Push(ss.newBacktrackItem(isBacktrackable, consumptions...))
 }
 
 func (ss *searchState) processZeroOrOnce() {
 	if ss.isAfterEndOfString() {
 		ss.pushBacktrackItem(false, 0)
-		ss.currentState = ss.queue.popFront()
+		ss.currentState = ss.queue.PopFront()
 	} else {
 		isMatch, consumed := ss.matchesElementAtPosition()
 		ss.pos += consumed
 		ss.pushBacktrackItem(isMatch && consumed > 0, consumed)
-		ss.currentState = ss.queue.popFront()
+		ss.currentState = ss.queue.PopFront()
 	}
 }
 
@@ -186,27 +187,27 @@ func (ss *searchState) processZeroOrMore() {
 
 	for {
 		if ss.isAfterEndOfString() {
-			if backtrackState.consumptions.isEmpty() {
-				backtrackState.consumptions.push(0)
+			if backtrackState.consumptions.IsEmpty() {
+				backtrackState.consumptions.Push(0)
 				backtrackState.isBacktrackable = false
 			}
-			ss.backtrackStack.push(backtrackState)
-			ss.currentState = ss.queue.popFront()
+			ss.backtrackStack.Push(backtrackState)
+			ss.currentState = ss.queue.PopFront()
 			break
 		}
 
 		isMatch, consumed := ss.matchesElementAtPosition()
 		if !isMatch || consumed == 0 {
-			if backtrackState.consumptions.isEmpty() {
-				backtrackState.consumptions.push(0)
+			if backtrackState.consumptions.IsEmpty() {
+				backtrackState.consumptions.Push(0)
 				backtrackState.isBacktrackable = false
 			}
-			ss.backtrackStack.push(backtrackState)
-			ss.currentState = ss.queue.popFront()
+			ss.backtrackStack.Push(backtrackState)
+			ss.currentState = ss.queue.PopFront()
 			break
 		}
 
-		backtrackState.consumptions.push(consumed)
+		backtrackState.consumptions.Push(consumed)
 		ss.pos += consumed
 	}
 }
@@ -214,7 +215,7 @@ func (ss *searchState) processZeroOrMore() {
 func (ss *searchState) pushExactlyOnce(consumed int) {
 	ss.pushBacktrackItem(false, consumed)
 	ss.pos += consumed
-	ss.currentState = ss.queue.popFront()
+	ss.currentState = ss.queue.PopFront()
 }
 
 func (ss *searchState) matchesElementAtPosition() (bool, int) {
