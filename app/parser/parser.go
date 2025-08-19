@@ -46,6 +46,26 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 				Type:        patterns.Wildcard,
 				CharMatcher: patterns.WildcardMatcher{},
 			}
+		case '(':
+			p.Pos += 1
+			alternatives, err := p.extractAlternatives()
+			if err != nil {
+				return nil, err
+			}
+			altPatterns := make([]patterns.Pattern, 0)
+			for _, subRegex := range alternatives {
+				subParser := NewParser(subRegex)
+				subPattern, err := subParser.Parse()
+				if err != nil {
+					return nil, err
+				}
+				altPatterns = append(altPatterns, subPattern)
+			}
+			element = &patterns.PatternElement{
+				Type:         patterns.Alternatives,
+				CharMatcher:  patterns.DummyMatcher{},
+				Alternatives: altPatterns,
+			}
 		default:
 			element = &patterns.PatternElement{
 				Type:        patterns.LiteralChar,
@@ -80,6 +100,45 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 	}
 
 	return pattern, nil
+}
+
+func (p *Parser) extractAlternatives() ([]string, error) {
+	parts := make([]string, 0)
+	part := make([]rune, 0)
+
+	nestingLevel := 0
+outerLoop:
+	for p.Pos < len(p.Runes) {
+		switch p.Runes[p.Pos] {
+		case '(':
+			nestingLevel += 1
+			part = append(part, '(')
+		case ')':
+			if nestingLevel < 1 {
+				break outerLoop
+			}
+			nestingLevel -= 1
+			part = append(part, ')')
+		case '|':
+			if nestingLevel == 0 {
+				parts = append(parts, string(part))
+				part = make([]rune, 0)
+			} else {
+				part = append(part, '|')
+			}
+		default:
+			part = append(part, p.Runes[p.Pos])
+		}
+		p.Pos += 1
+	}
+
+	if p.Pos >= len(p.Runes) || p.Runes[p.Pos] != ')' {
+		return nil, fmt.Errorf("reached EOF looking for alternatives")
+	}
+	if len(part) > 0 {
+		parts = append(parts, string(part))
+	}
+	return parts, nil
 }
 
 func (p *Parser) matchEcapeSeq() (*patterns.PatternElement, error) {

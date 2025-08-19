@@ -15,6 +15,7 @@ const (
 	CharacterGroup
 	StartOfString
 	EndOfString
+	Alternatives
 )
 
 type Quantifier int
@@ -36,13 +37,17 @@ func (p Pattern) String() string {
 }
 
 type PatternElement struct {
-	Type        ElementType
-	CharMatcher CharacterMatcher
-	Quantifier  Quantifier
+	Type         ElementType
+	CharMatcher  CharacterMatcher
+	Quantifier   Quantifier
+	Alternatives []Pattern
 }
 
 func (pe *PatternElement) String() string {
-	return fmt.Sprintf("PatternElement{Type=%d, CharMatcher=%s, Quantifier=%d}", pe.Type, pe.CharMatcher, pe.Quantifier)
+	return fmt.Sprintf(
+		"PatternElement{Type=%d, CharMatcher=%s, Quantifier=%d, Alternatives=%v}",
+		pe.Type, pe.CharMatcher, pe.Quantifier, pe.Alternatives,
+	)
 }
 
 type SingleCharMatcher struct {

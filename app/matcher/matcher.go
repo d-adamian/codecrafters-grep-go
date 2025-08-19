@@ -158,7 +158,7 @@ func (ss *searchState) newBacktrackItem(isBacktrackable bool, consumptions ...in
 	return backtrackItem{
 		isBacktrackable: isBacktrackable,
 		state:           ss.currentState,
-		consumptions:    containers.Stack[int]{consumptions},
+		consumptions:    containers.Stack[int]{Items: consumptions},
 	}
 }
 
