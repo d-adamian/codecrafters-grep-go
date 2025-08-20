@@ -107,12 +107,21 @@ func TestMatchOneOrMore(t *testing.T) {
 	checkCases(t, tests)
 }
 
+func TestMatchZeroOrMore(t *testing.T) {
+	tests := []testCase{
+		{"appl.*", "apple", true},
+		{"appl.*", "carrot", false},
+	}
+	checkCases(t, tests)
+}
+
 func TestMatchZeroOrOne(t *testing.T) {
 	tests := []testCase{
 		{"dog?", "cat", false},
 		{"dog?", "dog", true},
 		{"dog?", "dogs", true},
 		{"ca?t", "act", true},
+		{"appl.?", "apple", true},
 	}
 
 	checkCases(t, tests)

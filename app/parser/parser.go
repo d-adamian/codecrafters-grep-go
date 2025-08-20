@@ -91,6 +91,9 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 
 				element.Quantifier = patterns.ZeroOrMoreTimes
 				p.Pos += 1
+			case '*':
+				element.Quantifier = patterns.ZeroOrMoreTimes
+				p.Pos += 1
 			case '?':
 				element.Quantifier = patterns.ZeroOrOnce
 				p.Pos += 1

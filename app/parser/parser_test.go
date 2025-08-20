@@ -110,6 +110,11 @@ func TestSequence(t *testing.T) {
 			[]patterns.Quantifier{patterns.ExactlyOnce, patterns.ExactlyOnce, patterns.ZeroOrMoreTimes},
 		},
 		{
+			"a\\d*",
+			[]patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.DigitsMatcher{}},
+			[]patterns.Quantifier{patterns.ExactlyOnce, patterns.ZeroOrMoreTimes},
+		},
+		{
 			"a?b",
 			[]patterns.CharacterMatcher{patterns.SingleCharMatcher{R: 'a'}, patterns.SingleCharMatcher{R: 'b'}},
 			[]patterns.Quantifier{patterns.ZeroOrOnce, patterns.ExactlyOnce},
