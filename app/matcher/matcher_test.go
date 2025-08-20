@@ -123,6 +123,7 @@ func TestMatchAlternatives(t *testing.T) {
 		{"(dog|cat)", "apple", false},
 		{"(dog|cat)", "dog", true},
 		{"(dog|cat)", "cat", true},
+		{"^I see (\\d (cat|dog|cow)s?(, | and )?)+$", "I see 1 cat, 2 dogs and 3 cows", true},
 	}
 	checkCases(t, tests)
 }

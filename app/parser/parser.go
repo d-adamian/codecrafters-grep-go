@@ -2,6 +2,7 @@ package parser
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/codecrafters-io/grep-starter-go/app/patterns"
 )
@@ -81,9 +82,10 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 			switch p.Runes[p.Pos] {
 			case '+':
 				extraElement := patterns.PatternElement{
-					Type:        element.Type,
-					CharMatcher: element.CharMatcher,
-					Quantifier:  patterns.ExactlyOnce,
+					Type:         element.Type,
+					CharMatcher:  element.CharMatcher,
+					Quantifier:   patterns.ExactlyOnce,
+					Alternatives: slices.Clone(element.Alternatives),
 				}
 				pattern = append(pattern, extraElement)
 

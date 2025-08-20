@@ -151,6 +151,17 @@ func TestAlternation(t *testing.T) {
 	assert.Equal(t, patterns.SingleCharMatcher{R: 'd'}, second[0].CharMatcher)
 }
 
+func TestAlterationWithQualifier(t *testing.T) {
+	regex := "(cat)+"
+	p := parser.NewParser(regex)
+	pattern, err := p.Parse()
+	require.NoError(t, err)
+
+	assert.Equal(t, 2, len(pattern))
+	assert.Equal(t, pattern[0].Type, pattern[1].Type)
+	assert.Equal(t, pattern[0].Alternatives, pattern[1].Alternatives)
+}
+
 func TestNestedAlternation(t *testing.T) {
 	regex := "(cat|d(o|oo)g)"
 	p := parser.NewParser(regex)
