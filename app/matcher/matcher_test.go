@@ -117,3 +117,12 @@ func TestMatchZeroOrOne(t *testing.T) {
 
 	checkCases(t, tests)
 }
+
+func TestMatchAlternatives(t *testing.T) {
+	tests := []testCase{
+		{"(dog|cat)", "apple", false},
+		{"(dog|cat)", "dog", true},
+		{"(dog|cat)", "cat", true},
+	}
+	checkCases(t, tests)
+}

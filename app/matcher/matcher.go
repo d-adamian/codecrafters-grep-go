@@ -9,9 +9,8 @@ import (
 )
 
 type Matcher struct {
-	Runes    []rune
-	Pattern  patterns.Pattern
-	MatchPos int
+	Runes   []rune
+	Pattern patterns.Pattern
 }
 
 type backtrackItem struct {
@@ -31,9 +30,8 @@ func NewMatcher(line []byte, regex string) (*Matcher, error) {
 		return nil, err
 	}
 	return &Matcher{
-		Runes:    []rune(string(line)),
-		Pattern:  pattern,
-		MatchPos: 0,
+		Runes:   []rune(string(line)),
+		Pattern: pattern,
 	}, nil
 }
 
@@ -127,7 +125,10 @@ func (ss *searchState) matches() (bool, int, error) {
 	for ss.currentState != nil {
 		switch ss.currentState.Quantifier {
 		case patterns.ExactlyOnce:
-			isMatch, consumed := ss.matchesElementAtPosition()
+			isMatch, consumed, err := ss.matchesElementAtPosition()
+			if err != nil {
+				return false, 0, err
+			}
 
 			if !isMatch {
 				indexBeforeBacktracking := ss.pos
@@ -141,10 +142,14 @@ func (ss *searchState) matches() (bool, int, error) {
 			ss.pushExactlyOnce(consumed)
 			continue
 		case patterns.ZeroOrOnce:
-			ss.processZeroOrOnce()
+			if err := ss.processZeroOrOnce(); err != nil {
+				return false, 0, err
+			}
 			continue
 		case patterns.ZeroOrMoreTimes:
-			ss.processZeroOrMore()
+			if err := ss.processZeroOrMore(); err != nil {
+				return false, 0, err
+			}
 			continue
 		default:
 			return false, 0, fmt.Errorf("unsupported quantifier: %v", ss.currentState.Quantifier)
@@ -166,23 +171,27 @@ func (ss *searchState) pushBacktrackItem(isBacktrackable bool, consumptions ...i
 	ss.backtrackStack.Push(ss.newBacktrackItem(isBacktrackable, consumptions...))
 }
 
-func (ss *searchState) processZeroOrOnce() {
+func (ss *searchState) processZeroOrOnce() error {
 	if ss.isAfterEndOfString() {
 		ss.pushBacktrackItem(false, 0)
 		ss.currentState = ss.queue.PopFront()
 	} else {
-		isMatch, consumed := ss.matchesElementAtPosition()
+		isMatch, consumed, err := ss.matchesElementAtPosition()
+		if err != nil {
+			return err
+		}
 		ss.pos += consumed
 		ss.pushBacktrackItem(isMatch && consumed > 0, consumed)
 		ss.currentState = ss.queue.PopFront()
 	}
+	return nil
 }
 
 func (ss *searchState) isAfterEndOfString() bool {
 	return ss.pos >= len(ss.matcher.Runes)
 }
 
-func (ss *searchState) processZeroOrMore() {
+func (ss *searchState) processZeroOrMore() error {
 	backtrackState := ss.newBacktrackItem(true)
 
 	for {
@@ -196,7 +205,10 @@ func (ss *searchState) processZeroOrMore() {
 			break
 		}
 
-		isMatch, consumed := ss.matchesElementAtPosition()
+		isMatch, consumed, err := ss.matchesElementAtPosition()
+		if err != nil {
+			return err
+		}
 		if !isMatch || consumed == 0 {
 			if backtrackState.consumptions.IsEmpty() {
 				backtrackState.consumptions.Push(0)
@@ -210,6 +222,7 @@ func (ss *searchState) processZeroOrMore() {
 		backtrackState.consumptions.Push(consumed)
 		ss.pos += consumed
 	}
+	return nil
 }
 
 func (ss *searchState) pushExactlyOnce(consumed int) {
@@ -218,20 +231,35 @@ func (ss *searchState) pushExactlyOnce(consumed int) {
 	ss.currentState = ss.queue.PopFront()
 }
 
-func (ss *searchState) matchesElementAtPosition() (bool, int) {
+func (ss *searchState) matchesElementAtPosition() (bool, int, error) {
 	element := ss.currentState
 	switch {
 	case ss.pos >= len(ss.matcher.Runes):
 		isMatching := element.Type == patterns.EndOfString
-		return isMatching, 0
+		return isMatching, 0, nil
 	case element.Type == patterns.StartOfString:
 		isMatching := ss.pos == 0
-		return isMatching, 0
+		return isMatching, 0, nil
+	case element.Type == patterns.Alternatives:
+		alternatives := element.Alternatives
+		restOfLine := ss.matcher.Runes[ss.pos:]
+		for _, subPattern := range alternatives {
+			subMatcher := &Matcher{Runes: restOfLine, Pattern: subPattern}
+			subSearchState := subMatcher.newSearchState(0)
+			isMatching, consumed, err := subSearchState.matches()
+			if err != nil {
+				return false, 0, err
+			}
+			if isMatching {
+				return true, consumed, nil
+			}
+		}
+		return false, 0, nil
 	default:
 		r := ss.matcher.Runes[ss.pos]
 		if element.CharMatcher.IsMatching(r) {
-			return true, 1
+			return true, 1, nil
 		}
-		return false, 0
+		return false, 0, nil
 	}
 }
