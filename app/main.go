@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/codecrafters-io/grep-starter-go/app/filewalk"
 	"github.com/codecrafters-io/grep-starter-go/app/grepfile"
 	"github.com/codecrafters-io/grep-starter-go/app/matcher"
 )
@@ -42,30 +43,20 @@ func matchStdin(regex string) {
 	}
 }
 
-// TODO: extract into testable function
 func matchFileContents(regex string) {
-	isMultiple := len(flag.Args()) > 1
-
-	isAnyMatching := false
-	for _, filePath := range flag.Args() {
-		matchingLines, err := grepfile.GrepFile(filePath, regex)
+	isMatching, err := filewalk.ProcessFiles(flag.Args(), os.Stdout, func(file string) ([]string, error) {
+		matchingLines, err := grepfile.GrepFile(file, regex)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "error: %v\n", err)
-			os.Exit(2)
+			return nil, err
 		}
+		return matchingLines, nil
+	})
 
-		isMatching := len(matchingLines) > 0
-		isAnyMatching = isAnyMatching || isMatching
-		prefix := ""
-		if isMultiple {
-			prefix = filePath + ":"
-		}
-		for _, line := range matchingLines {
-			fmt.Println(prefix + line)
-		}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(2)
 	}
-
-	if isAnyMatching {
+	if isMatching {
 		os.Exit(0)
 	} else {
 		os.Exit(1)
