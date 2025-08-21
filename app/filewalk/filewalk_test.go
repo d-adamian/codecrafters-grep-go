@@ -3,7 +3,11 @@ package filewalk_test
 import (
 	"bytes"
 	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/codecrafters-io/grep-starter-go/app/filewalk"
@@ -37,7 +41,7 @@ func TestProcessSingleFile(t *testing.T) {
 
 			var buf bytes.Buffer
 
-			isMatching, err := filewalk.ProcessFiles([]string{filePath}, &buf, matcherFn)
+			isMatching, err := filewalk.NewFilewalk(&buf, matcherFn).ProcessFiles([]string{filePath})
 			require.NoError(t, err)
 			assert.Equal(t, tt.isMatching, isMatching)
 			assert.Equal(t, tt.output, buf.String())
@@ -46,7 +50,6 @@ func TestProcessSingleFile(t *testing.T) {
 }
 
 func TestProcessMultipleFiles(t *testing.T) {
-
 	firstFile := "first.txt"
 	secondFile := "second.txt"
 	thirdFile := "third.txt"
@@ -61,8 +64,44 @@ func TestProcessMultipleFiles(t *testing.T) {
 	var buf bytes.Buffer
 
 	files := []string{firstFile, secondFile, thirdFile}
-	isMatching, err := filewalk.ProcessFiles(files, &buf, matcherFn)
+	isMatching, err := filewalk.NewFilewalk(&buf, matcherFn).ProcessFiles(files)
 	require.NoError(t, err)
 	assert.Equal(t, true, isMatching)
 	assert.Equal(t, "first.txt:line_1_1\nfirst.txt:line_1_3\nthird.txt:line_3_1\n", buf.String())
+}
+
+func TestProcessDirectory(t *testing.T) {
+	tempDir := t.TempDir()
+	dir := filepath.Join(tempDir, "dir")
+
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "subdir"), fs.ModePerm))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "fruits.txt"), []byte("pear\nstrawberry"), fs.ModePerm))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "subdir", "vegetables.txt"), []byte("celery\ncarrot"), fs.ModePerm))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "vegetables.txt"), []byte("cucumber\ncorn"), fs.ModePerm))
+
+	matcherFn := func(path string) ([]string, error) {
+		fileContents, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		allLines := strings.Split(string(fileContents), "\n")
+		matchingLines := make([]string, 0)
+		for _, line := range allLines {
+			if strings.Contains(line, "er") {
+				matchingLines = append(matchingLines, line)
+			}
+		}
+		fmt.Println("matcherFn: path=", path, ", matchingLines=", matchingLines)
+		return matchingLines, nil
+	}
+	var buf bytes.Buffer
+
+	isMatching, err := filewalk.NewFilewalk(&buf, matcherFn).ProcessDirectory(dir)
+	require.NoError(t, err)
+	assert.Equal(t, true, isMatching)
+	expectedOutput := `dir/fruits.txt:strawberry
+dir/subdir/vegetables.txt:celery
+dir/vegetables.txt:cucumber
+`
+	assert.Equal(t, expectedOutput, buf.String())
 }

@@ -11,16 +11,23 @@ import (
 	"github.com/codecrafters-io/grep-starter-go/app/matcher"
 )
 
+type inputParameters struct {
+	regex       string
+	isRecursive bool
+}
+
 // Usage: echo <input_text> | your_program.sh -E <pattern>
 func main() {
-	regex := readRegex()
+	input := readInputParameters()
 
-	if len(flag.Args()) > 0 {
-		matchFileContents(regex)
+	switch {
+	case input.isRecursive:
+		matchDirectory(input.regex, flag.Arg(0))
+	case len(flag.Args()) > 0:
+		matchFileContents(input.regex, flag.Args())
+	default:
+		matchStdin(input.regex)
 	}
-
-	matchStdin(regex)
-
 }
 
 func matchStdin(regex string) {
@@ -43,15 +50,29 @@ func matchStdin(regex string) {
 	}
 }
 
-func matchFileContents(regex string) {
-	isMatching, err := filewalk.ProcessFiles(flag.Args(), os.Stdout, func(file string) ([]string, error) {
+func createMatcher(regex string) func(file string) ([]string, error) {
+	return func(file string) ([]string, error) {
 		matchingLines, err := grepfile.GrepFile(file, regex)
 		if err != nil {
 			return nil, err
 		}
 		return matchingLines, nil
-	})
+	}
+}
 
+func matchFileContents(regex string, files []string) {
+	filewalk := filewalk.NewFilewalk(os.Stdout, createMatcher(regex))
+	isMatching, err := filewalk.ProcessFiles(files)
+	produceExitCode(isMatching, err)
+}
+
+func matchDirectory(regex string, dir string) {
+	filewalk := filewalk.NewFilewalk(os.Stdout, createMatcher(regex))
+	isMatching, err := filewalk.ProcessDirectory(dir)
+	produceExitCode(isMatching, err)
+}
+
+func produceExitCode(isMatching bool, err error) {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(2)
@@ -63,8 +84,9 @@ func matchFileContents(regex string) {
 	}
 }
 
-func readRegex() string {
+func readInputParameters() inputParameters {
 	pattern := flag.String("E", "", "RegEx pattern")
+	recursive := flag.Bool("r", false, "Recurse into directory")
 
 	flag.Parse()
 
@@ -74,5 +96,8 @@ func readRegex() string {
 	}
 
 	regex := *pattern
-	return regex
+	return inputParameters{
+		regex:       regex,
+		isRecursive: *recursive,
+	}
 }
