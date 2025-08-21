@@ -43,20 +43,30 @@ func matchStdin(regex string) {
 }
 
 func matchFileContents(regex string) {
-	path := flag.Arg(0)
-	isMatching, matchingLines, err := grepfile.GrepFile(path, regex)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(2)
+	isMultiple := len(flag.Args()) > 1
+
+	isAnyMatching := false
+	for _, filePath := range flag.Args() {
+		isMatching, matchingLines, err := grepfile.GrepFile(filePath, regex)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			os.Exit(2)
+		}
+
+		isAnyMatching = isAnyMatching || isMatching
+		prefix := ""
+		if isMultiple {
+			prefix = filePath + ":"
+		}
+		for _, line := range matchingLines {
+			fmt.Println(prefix + line)
+		}
 	}
 
-	if !isMatching {
-		os.Exit(1)
-	} else {
-		for _, line := range matchingLines {
-			fmt.Println(line)
-		}
+	if isAnyMatching {
 		os.Exit(0)
+	} else {
+		os.Exit(1)
 	}
 }
 
