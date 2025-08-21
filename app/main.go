@@ -42,17 +42,19 @@ func matchStdin(regex string) {
 	}
 }
 
+// TODO: extract into testable function
 func matchFileContents(regex string) {
 	isMultiple := len(flag.Args()) > 1
 
 	isAnyMatching := false
 	for _, filePath := range flag.Args() {
-		isMatching, matchingLines, err := grepfile.GrepFile(filePath, regex)
+		matchingLines, err := grepfile.GrepFile(filePath, regex)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
 			os.Exit(2)
 		}
 
+		isMatching := len(matchingLines) > 0
 		isAnyMatching = isAnyMatching || isMatching
 		prefix := ""
 		if isMultiple {

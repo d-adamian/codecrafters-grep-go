@@ -7,10 +7,10 @@ import (
 	"github.com/codecrafters-io/grep-starter-go/app/matcher"
 )
 
-func GrepFile(path string, regex string) (bool, []string, error) {
+func GrepFile(path string, regex string) ([]string, error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return false, nil, err
+		return nil, err
 	}
 	defer file.Close()
 
@@ -21,11 +21,11 @@ func GrepFile(path string, regex string) (bool, []string, error) {
 		line := scanner.Text()
 		matcher, err := matcher.NewMatcher([]byte(line), regex)
 		if err != nil {
-			return false, nil, err
+			return nil, err
 		}
 		isMatching, err := matcher.MatchPattern()
 		if err != nil {
-			return false, nil, err
+			return nil, err
 		}
 
 		if isMatching {
@@ -34,11 +34,9 @@ func GrepFile(path string, regex string) (bool, []string, error) {
 	}
 
 	if err := scanner.Err(); err != nil {
-		return false, nil, err
+		return nil, err
 	}
 
-	isMatching := len(matchingLines) > 0
-
-	return isMatching, matchingLines, nil
+	return matchingLines, nil
 
 }

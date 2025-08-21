@@ -15,11 +15,10 @@ func TestSingleFile(t *testing.T) {
 	testCases := []struct {
 		pattern       string
 		content       string
-		isMatching    bool
 		matchingLines []string
 	}{
-		{"carrot", "apple", false, []string{}},
-		{"appl.*", "apple", true, []string{"apple"}},
+		{"carrot", "apple", []string{}},
+		{"appl.*", "apple", []string{"apple"}},
 	}
 
 	tempDir := t.TempDir()
@@ -30,9 +29,8 @@ func TestSingleFile(t *testing.T) {
 			err := os.WriteFile(tempFilePath, []byte(tt.content), fs.ModePerm)
 			require.NoError(t, err)
 
-			isMatching, matchingLines, err := grepfile.GrepFile(tempFilePath, tt.pattern)
+			matchingLines, err := grepfile.GrepFile(tempFilePath, tt.pattern)
 			require.NoError(t, err)
-			assert.Equal(t, tt.isMatching, isMatching)
 			assert.Equal(t, tt.matchingLines, matchingLines)
 		})
 	}
