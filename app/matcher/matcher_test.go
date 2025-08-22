@@ -136,3 +136,11 @@ func TestMatchAlternatives(t *testing.T) {
 	}
 	checkCases(t, tests)
 }
+
+func TestMatchSingleBackreference(t *testing.T) {
+	tests := []testCase{
+		{"(cat) and \\1", "cat and dog", false},
+		{"(cat) and \\1", "cat and cat", true},
+	}
+	checkCases(t, tests)
+}

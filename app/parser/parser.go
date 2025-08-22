@@ -3,6 +3,7 @@ package parser
 import (
 	"fmt"
 	"slices"
+	"unicode"
 
 	"github.com/codecrafters-io/grep-starter-go/app/patterns"
 )
@@ -66,6 +67,7 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 				Type:         patterns.Alternatives,
 				CharMatcher:  patterns.DummyMatcher{},
 				Alternatives: altPatterns,
+				GroupNumber:  1,
 			}
 		default:
 			element = &patterns.PatternElement{
@@ -154,13 +156,16 @@ func (p *Parser) matchEcapeSeq() (*patterns.PatternElement, error) {
 	var charMatcher patterns.CharacterMatcher
 	var patternType patterns.ElementType
 
-	switch p.Runes[p.Pos] {
-	case 'd':
+	switch r := p.Runes[p.Pos]; {
+	case r == 'd':
 		patternType = patterns.DigitSymbol
 		charMatcher = patterns.DigitsMatcher{}
-	case 'w':
+	case r == 'w':
 		patternType = patterns.AlphaNumericChar
 		charMatcher = patterns.AlphaNumericMatcher{}
+	case unicode.IsDigit(r):
+		patternType = patterns.Backreference
+		charMatcher = patterns.DummyMatcher{}
 	default:
 		patternType = patterns.LiteralChar
 		charMatcher = patterns.SingleCharMatcher{R: p.Runes[p.Pos]}

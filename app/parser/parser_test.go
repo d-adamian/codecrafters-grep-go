@@ -42,6 +42,7 @@ func TestSingleElement(t *testing.T) {
 		{"\\(", patterns.LiteralChar, patterns.SingleCharMatcher{R: '('}},
 		{"\\)", patterns.LiteralChar, patterns.SingleCharMatcher{R: ')'}},
 		{"\\|", patterns.LiteralChar, patterns.SingleCharMatcher{R: '|'}},
+		{"\\1", patterns.Backreference, patterns.DummyMatcher{}},
 	}
 
 	for _, tt := range tests {
@@ -54,6 +55,7 @@ func TestSingleElement(t *testing.T) {
 			assert.Equal(t, tt.elementType, element.Type)
 			assert.Equal(t, tt.matcher, element.CharMatcher)
 			assert.Equal(t, patterns.ExactlyOnce, element.Quantifier)
+			assert.Equal(t, 0, element.GroupNumber)
 		})
 	}
 }
@@ -181,4 +183,16 @@ func TestNestedAlternation(t *testing.T) {
 	assert.Equal(t, 3, len(second))
 	assert.Equal(t, patterns.Alternatives, second[1].Type)
 	assert.Equal(t, 2, len(second[1].Alternatives))
+}
+
+func TestGroupAndBackreference(t *testing.T) {
+	regex := "(cat) and \\1"
+	p := parser.NewParser(regex)
+	pattern, err := p.Parse()
+	require.NoError(t, err)
+	assert.Equal(t, 7, len(pattern))
+
+	group := pattern[0]
+	assert.Equal(t, patterns.Alternatives, group.Type)
+	assert.Equal(t, 1, group.GroupNumber)
 }

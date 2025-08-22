@@ -16,6 +16,7 @@ const (
 	StartOfString
 	EndOfString
 	Alternatives
+	Backreference
 )
 
 type Quantifier int
@@ -41,6 +42,7 @@ type PatternElement struct {
 	CharMatcher  CharacterMatcher
 	Quantifier   Quantifier
 	Alternatives []Pattern
+	GroupNumber  int
 }
 
 func (pe *PatternElement) String() string {
