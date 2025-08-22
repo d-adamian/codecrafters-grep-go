@@ -60,12 +60,12 @@ func (m *Matcher) MatchPattern() (bool, error) {
 }
 
 type searchState struct {
-	matcher              *Matcher
-	queue                containers.Deque[patterns.PatternElement]
-	pos                  int
-	backtrackStack       containers.Stack[backtrackItem]
-	currentState         *patterns.PatternElement
-	matchedBackreference string
+	matcher               *Matcher
+	queue                 containers.Deque[patterns.PatternElement]
+	pos                   int
+	backtrackStack        containers.Stack[backtrackItem]
+	currentState          *patterns.PatternElement
+	matchedBackreferences []string
 }
 
 func (m *Matcher) newSearchState(startPos int) *searchState {
@@ -122,7 +122,6 @@ func (ss *searchState) backtrack() bool {
 }
 
 func (ss *searchState) matches() (bool, int, error) {
-
 	for ss.currentState != nil {
 		switch ss.currentState.Quantifier {
 		case patterns.ExactlyOnce:
@@ -253,16 +252,21 @@ func (ss *searchState) matchesElementAtPosition() (bool, int, error) {
 			}
 			if isMatching {
 				matchedPart := restOfLine[:consumed]
-				ss.matchedBackreference = string(matchedPart)
+				ss.matchedBackreferences = append(ss.matchedBackreferences, string(matchedPart))
 				return true, consumed, nil
 			}
 		}
 		return false, 0, nil
 	case element.Type == patterns.Backreference:
-		if ss.matchedBackreference == "" {
+		backrefIdx := element.BackreferenceNumber
+		if backrefIdx <= 0 || backrefIdx > len(ss.matchedBackreferences) {
+			return false, 0, fmt.Errorf("wrong backreference number: %v", element)
+		}
+		backref := ss.matchedBackreferences[backrefIdx-1]
+		if backref == "" {
 			return false, 0, fmt.Errorf("backreference not defined at position %d", ss.pos)
 		}
-		for i, backrefRune := range ss.matchedBackreference {
+		for i, backrefRune := range backref {
 			shiftedPos := ss.pos + i
 			if shiftedPos >= len(ss.matcher.Runes) {
 				return false, 0, nil
@@ -272,7 +276,7 @@ func (ss *searchState) matchesElementAtPosition() (bool, int, error) {
 				return false, 0, nil
 			}
 		}
-		return true, len(ss.matchedBackreference), nil
+		return true, len(backref), nil
 	default:
 		r := ss.matcher.Runes[ss.pos]
 		if element.CharMatcher.IsMatching(r) {

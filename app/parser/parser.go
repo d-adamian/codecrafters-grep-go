@@ -3,14 +3,16 @@ package parser
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"unicode"
 
 	"github.com/codecrafters-io/grep-starter-go/app/patterns"
 )
 
 type Parser struct {
-	Runes []rune
-	Pos   int
+	Runes      []rune
+	Pos        int
+	GroupCount int
 }
 
 func NewParser(regex string) Parser {
@@ -63,11 +65,12 @@ func (p *Parser) Parse() (patterns.Pattern, error) {
 				}
 				altPatterns = append(altPatterns, subPattern)
 			}
+			p.GroupCount += 1
 			element = &patterns.PatternElement{
 				Type:         patterns.Alternatives,
 				CharMatcher:  patterns.DummyMatcher{},
 				Alternatives: altPatterns,
-				GroupNumber:  1,
+				GroupNumber:  p.GroupCount,
 			}
 		default:
 			element = &patterns.PatternElement{
@@ -155,6 +158,7 @@ func (p *Parser) matchEcapeSeq() (*patterns.PatternElement, error) {
 
 	var charMatcher patterns.CharacterMatcher
 	var patternType patterns.ElementType
+	var backreferenceNumber int
 
 	switch r := p.Runes[p.Pos]; {
 	case r == 'd':
@@ -164,16 +168,28 @@ func (p *Parser) matchEcapeSeq() (*patterns.PatternElement, error) {
 		patternType = patterns.AlphaNumericChar
 		charMatcher = patterns.AlphaNumericMatcher{}
 	case unicode.IsDigit(r):
+		numberRunes := make([]rune, 0)
+		for p.Pos < len(p.Runes) && unicode.IsDigit(p.Runes[p.Pos]) {
+			numberRunes = append(numberRunes, p.Runes[p.Pos])
+			p.Pos += 1
+		}
+		p.Pos -= 1
+		parsedNumber, err := strconv.Atoi(string(numberRunes))
+		if err != nil {
+			return nil, fmt.Errorf("failed to parse backreference number")
+		}
 		patternType = patterns.Backreference
 		charMatcher = patterns.DummyMatcher{}
+		backreferenceNumber = parsedNumber
 	default:
 		patternType = patterns.LiteralChar
 		charMatcher = patterns.SingleCharMatcher{R: p.Runes[p.Pos]}
 	}
 
 	element := patterns.PatternElement{
-		Type:        patternType,
-		CharMatcher: charMatcher,
+		Type:                patternType,
+		CharMatcher:         charMatcher,
+		BackreferenceNumber: backreferenceNumber,
 	}
 	return &element, nil
 }

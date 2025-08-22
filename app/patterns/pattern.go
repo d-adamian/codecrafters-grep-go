@@ -38,17 +38,18 @@ func (p Pattern) String() string {
 }
 
 type PatternElement struct {
-	Type         ElementType
-	CharMatcher  CharacterMatcher
-	Quantifier   Quantifier
-	Alternatives []Pattern
-	GroupNumber  int
+	Type                ElementType
+	CharMatcher         CharacterMatcher
+	Quantifier          Quantifier
+	Alternatives        []Pattern
+	GroupNumber         int
+	BackreferenceNumber int
 }
 
 func (pe *PatternElement) String() string {
 	return fmt.Sprintf(
-		"PatternElement{Type=%d, CharMatcher=%s, Quantifier=%d, Alternatives=%v}",
-		pe.Type, pe.CharMatcher, pe.Quantifier, pe.Alternatives,
+		"PatternElement{Type=%d, CharMatcher=%s, Quantifier=%d, Alternatives=%v, GroupNumber=%v, BackreferenceNumber=%v}",
+		pe.Type, pe.CharMatcher, pe.Quantifier, pe.Alternatives, pe.GroupNumber, pe.BackreferenceNumber,
 	)
 }
 

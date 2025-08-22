@@ -144,3 +144,11 @@ func TestMatchSingleBackreference(t *testing.T) {
 	}
 	checkCases(t, tests)
 }
+
+func TestMatchMultipleBackreferences(t *testing.T) {
+	tests := []testCase{
+		{"(\\d+) (\\w+) squares and \\1 \\2 circles", "3 red squares and 4 red circles", false},
+		{"(\\d+) (\\w+) squares and \\1 \\2 circles", "3 red squares and 3 red circles", true},
+	}
+	checkCases(t, tests)
+}
