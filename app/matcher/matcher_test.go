@@ -152,3 +152,11 @@ func TestMatchMultipleBackreferences(t *testing.T) {
 	}
 	checkCases(t, tests)
 }
+
+func TestNestedBackreferences(t *testing.T) {
+	tests := []testCase{
+		{"('(cat) and \\2') is the same as \\1", "'cat and cat' is the same as 'cat and cat'", true},
+		{"('(cat) and \\2') is the same as \\1", "'cat and dog' is the same as 'cat and dog'", false},
+	}
+	checkCases(t, tests)
+}

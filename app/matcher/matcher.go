@@ -2,6 +2,7 @@ package matcher
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/codecrafters-io/grep-starter-go/app/containers"
 	"github.com/codecrafters-io/grep-starter-go/app/parser"
@@ -243,19 +244,26 @@ func (ss *searchState) matchesElementAtPosition() (bool, int, error) {
 	case element.Type == patterns.Alternatives:
 		alternatives := element.Alternatives
 		restOfLine := ss.matcher.Runes[ss.pos:]
+
+		currentBackRefIdx := len(ss.matchedBackreferences)
+		ss.matchedBackreferences = append(ss.matchedBackreferences, "")
+
 		for _, subPattern := range alternatives {
 			subMatcher := &Matcher{Runes: restOfLine, Pattern: subPattern}
 			subSearchState := subMatcher.newSearchState(0)
+			subSearchState.matchedBackreferences = ss.matchedBackreferences
 			isMatching, consumed, err := subSearchState.matches()
 			if err != nil {
 				return false, 0, err
 			}
 			if isMatching {
 				matchedPart := restOfLine[:consumed]
-				ss.matchedBackreferences = append(ss.matchedBackreferences, string(matchedPart))
+				ss.matchedBackreferences = subSearchState.matchedBackreferences
+				ss.matchedBackreferences[currentBackRefIdx] = string(matchedPart)
 				return true, consumed, nil
 			}
 		}
+		ss.matchedBackreferences = slices.Delete(ss.matchedBackreferences, currentBackRefIdx, currentBackRefIdx+1)
 		return false, 0, nil
 	case element.Type == patterns.Backreference:
 		backrefIdx := element.BackreferenceNumber
