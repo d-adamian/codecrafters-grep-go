@@ -18,6 +18,12 @@ func (s *Stack[T]) Pop() T {
 	return item
 }
 
+func (s *Stack[T]) Copy() *Stack[T] {
+	stackCopy := Stack[T]{}
+	copy(s.Items, stackCopy.Items)
+	return &stackCopy
+}
+
 type Deque[T any] struct {
 	Items []*T
 }

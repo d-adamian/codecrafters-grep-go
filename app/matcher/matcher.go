@@ -69,6 +69,10 @@ type searchState struct {
 	matchedBackreferences []string
 }
 
+func (ss *searchState) String() string {
+	return fmt.Sprintf("SS: queue=%q, pos=%d, stack=%q, current=%q", ss.queue, ss.pos, ss.backtrackStack, ss.currentState)
+}
+
 func (m *Matcher) newSearchState(startPos int) *searchState {
 	queue := containers.Deque[patterns.PatternElement]{}
 	for _, elem := range m.Pattern {
@@ -169,6 +173,10 @@ func (ss *searchState) newBacktrackItem(isBacktrackable bool, consumptions ...in
 }
 
 func (ss *searchState) pushBacktrackItem(isBacktrackable bool, consumptions ...int) {
+	if ss.currentState.Type == patterns.Alternatives {
+		// Push was already done in matchesItemAtPosition()
+		return
+	}
 	ss.backtrackStack.Push(ss.newBacktrackItem(isBacktrackable, consumptions...))
 }
 
@@ -248,6 +256,8 @@ func (ss *searchState) matchesElementAtPosition() (bool, int, error) {
 		currentBackRefIdx := len(ss.matchedBackreferences)
 		ss.matchedBackreferences = append(ss.matchedBackreferences, "")
 
+		backtrackStack := ss.backtrackStack.Copy()
+
 		for _, subPattern := range alternatives {
 			subMatcher := &Matcher{Runes: restOfLine, Pattern: subPattern}
 			subSearchState := subMatcher.newSearchState(0)
@@ -260,6 +270,12 @@ func (ss *searchState) matchesElementAtPosition() (bool, int, error) {
 				matchedPart := restOfLine[:consumed]
 				ss.matchedBackreferences = subSearchState.matchedBackreferences
 				ss.matchedBackreferences[currentBackRefIdx] = string(matchedPart)
+
+				for _, item := range subSearchState.backtrackStack.Items {
+					backtrackStack.Push(item)
+				}
+				ss.backtrackStack = *backtrackStack
+
 				return true, consumed, nil
 			}
 		}

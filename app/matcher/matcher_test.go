@@ -133,6 +133,8 @@ func TestMatchAlternatives(t *testing.T) {
 		{"(dog|cat)", "dog", true},
 		{"(dog|cat)", "cat", true},
 		{"^I see (\\d (cat|dog|cow)s?(, | and )?)+$", "I see 1 cat, 2 dogs and 3 cows", true},
+		{"[^xyz]+,123", "efg,123", true},
+		{"([^xyz]+),123", "efg,123", true},
 	}
 	checkCases(t, tests)
 }
@@ -157,6 +159,7 @@ func TestNestedBackreferences(t *testing.T) {
 	tests := []testCase{
 		{"('(cat) and \\2') is the same as \\1", "'cat and cat' is the same as 'cat and cat'", true},
 		{"('(cat) and \\2') is the same as \\1", "'cat and dog' is the same as 'cat and dog'", false},
+		{"(([abc]+)-([def]+)) is \\1, not ([^xyz]+), \\2, or \\3", "abc-def is abc-def, not efg, abc, or def", true},
 	}
 	checkCases(t, tests)
 }
